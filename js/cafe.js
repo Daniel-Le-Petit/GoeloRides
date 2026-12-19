@@ -52,7 +52,7 @@ function drawList(){
   }).join('')
   html+=items||'<p class="card">'+(tab===1?'Aucune sortie publiée.':'Tout est lu !')+'</p>'
  }
- $('#list').innerHTML=html
+ $('#list').innerHTML=(tab===0&&!filter?button('terrace',icon('cup')+' La terrasse · Salon public avec les invités','block green'):'')+html
 }
 function drawChat(stick=false){
  const r=room()
@@ -162,6 +162,7 @@ $('form').onsubmit=e=>{
 document.addEventListener('click',async e=>{
  const a=e.target.closest('[data-action]')?.dataset.action
  if(!a)return
+ if(a==='terrace'&&user)return openTerrace(null)
  if(a==='retry'){location.reload();return}
  const n=Number(a.replace(/\D/g,''))
  if(a.startsWith('open'))return openRoom(rooms[n].key)
@@ -190,7 +191,75 @@ document.addEventListener('click',async e=>{
  if(['delete','like','unlike'].includes(a))mutate(a,selected.id)
  if(['mute','unmute'].includes(a))mutate(a)
 })
+let terrace=null
+function welcome(){
+ clear()
+ gate.hidden=false
+ gate.innerHTML='<h1>Le Café du Goëlo</h1><p>Une question avant ta première sortie ? Discute avec les cyclistes sur la terrasse, sans créer de compte.</p>'+
+ '<form id="enter" style="display:grid;padding:12px 0"><label for="nickname">Ton pseudo invité</label><input id="nickname" minlength="2" maxlength="24" autocomplete="nickname" required placeholder="Ex. Lou22"><button class="pill" style="background:var(--acid);color:#101210;padding:13px">Entrer sur la terrasse →</button></form>'+
+ '<small>Salon public · Les invités et les membres peuvent lire tes messages. Évite les coordonnées personnelles.</small><a href="profile.html">Connexion membre · Discussions privées →</a><a href="index.html">Retour à l’accueil</a>'
+ $('#enter').onsubmit=e=>{
+  e.preventDefault()
+  const nick=$('#nickname').value.trim()
+  if(!/[\p{L}\p{N}]/u.test(nick)||nick.length<2||/[<>]/.test(nick))return toast('Choisis un pseudo de 2 à 24 caractères avec une lettre ou un chiffre.')
+  openTerrace(nick)
+ }
+}
+function openTerrace(nick){
+ clear()
+ terrace=window.GoeloAuthState.getState().user?.id||''
+ const session=epoch
+ let token=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
+ if(nick){
+  try{
+   token=sessionStorage.getItem('terrace-session')||token
+   sessionStorage.setItem('terrace-session',token)
+  }catch{}
+ }
+ gate.hidden=false
+ gate.style.cssText='display:flex;flex-direction:column;height:100dvh;min-height:0;padding:16px;max-width:820px;background:#0d1011;margin:auto'
+ gate.innerHTML='<div class="row"><button id="leave" class="pill">← Café</button><b>La terrasse</b></div>'+
+ '<p style="margin:10px 0"><strong class="green">Salon public</strong> · '+(nick?'Invité · '+esc(nick):'Membre · Ton pseudo sera visible')+'</p>'+
+ '<div id="public-log" role="log" style="flex:1;overflow:auto;min-height:0"></div><small role="status" id="notice"></small>'+
+ '<form id="publish" style="padding-inline:0"><input required maxlength="600" placeholder="Message public…" aria-label="Message public"><button class="send" aria-label="Envoyer">'+icon('send')+'</button></form>'
+ $('#leave').onclick=()=>location.reload()
+ const feed=$('#public-log'), field=$('#publish input'), notice=$('#notice')
+ let working=false,last=''
+ async function update(body=null,remove=null){
+  if(working||session!==epoch)return
+  working=true
+  try{
+   const {data,error}=await sb.rpc('cafe_terrace',{p_nick:nick,p_key:token,p_body:body,p_remove:remove})
+   if(session!==epoch)return
+   if(error)throw error
+   if(body&&field.value.trim()===body)field.value=''
+   notice.textContent=''
+   const snapshot=JSON.stringify(data)
+   if(snapshot===last)return
+   last=snapshot
+   const bottom=body||feed.scrollHeight-feed.scrollTop-feed.clientHeight<70
+   feed.innerHTML=data.map(m=>'<div class="msg '+(m.mine?'mine':'')+'"><div class="bubble"><strong class="sender">'+esc(m.name)+' · '+(m.member?'Membre':'Invité')+'</strong>'+esc(m.body)+'<time>'+format(m.time)+(m.mine||m.admin?' <button style="color:inherit" data-remove="'+Number(m.id)+'">Supprimer</button>':'')+'</time></div></div>').join('')||'<p>La terrasse est ouverte. Qui lance la discussion ?</p>'
+   if(bottom)feed.scrollTop=feed.scrollHeight
+  }catch(e){
+   notice.textContent=e.message==='pseudo'?'Pseudo invalide. Reviens au Café pour le modifier.':e.message==='Patiente un instant'?'Trop de messages. Patiente une minute.':'Connexion impossible. Réessaie dans un instant.'
+  }finally{working=false}
+ }
+ $('#publish').onsubmit=e=>{
+  e.preventDefault()
+  if(working)return toast('Patiente puis renvoie ton message.')
+  if(field.value.trim())update(field.value.trim())
+ }
+ feed.onclick=e=>{
+  const id=Number(e.target.dataset.remove)
+  if(id&&!working&&confirm('Supprimer ce message public ?'))update(null,id)
+ }
+ update()
+ interval=setInterval(()=>{if(!document.hidden)update()},12000)
+}
 function clear(){
+ terrace=null
+ gate.style.cssText=''
+ gate.textContent=''
  epoch++;sequence++;user='';admin=false;busy=false;rooms=[];messages=[];reply=selected=null
  drafts.clear();input.value='';modal.close();app.hidden=true;document.body.classList.remove('chat')
  for(const s of ['#list','nav','header','#context','#messages','#quote','#options','#toast','#writing'])$(s).textContent=''
@@ -201,7 +270,11 @@ function clear(){
 function sync(state){
  if(state.pending)return
  const who=state.user?.id
- if(!who||state.user.is_anonymous){clear();fail('Connecte-toi avec ton compte GoëloRides pour participer.');return}
+ if(terrace===(who||''))return
+ if(!who||state.user.is_anonymous){
+  if(!$('#enter'))welcome()
+  return
+ }
  if(who===user)return
  clear();user=who;key=deepLink||'general';tab=filter=0
  if(deepLink)document.body.classList.add('chat')
