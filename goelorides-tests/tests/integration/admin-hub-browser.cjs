@@ -16,7 +16,9 @@ const root=path.resolve(__dirname,'../../..');
     if(name==='activity_admin_dashboard')return {data:{stats:{rides_active:1},events:[]}};
     if(name==='admin_activity_network_links')return {data:(args.p_event_ids||[]).map(event_id=>({event_id,network_key:'a'.repeat(64),period:new Date().toISOString().slice(0,7)}))};
     return {data:{ok:true}};
-   },from:()=>{adminCalls.push('history');const q={select:()=>q,gte:()=>q,lte:()=>q,order:()=>q,range:async()=>({data:[
+   },from:(table)=>{
+    if(table==='rides')return {select:()=>({order:async()=>({data:[{id:'one',title:'Boucle du Goëlo',distance_km:45,elevation_gain:400},{id:'two',title:'Les falaises',distance_km:60,elevation_gain:600}]})})};
+    adminCalls.push('history');const q={select:()=>q,gte:()=>q,lte:()=>q,order:()=>q,range:async()=>({data:[
     {id:'11111111-1111-4111-8111-111111111111',event_type:'PAGE_PARCOURS_VIEWED',created_at:new Date(Date.now()-3600000).toISOString(),metadata:{visitor_session_id:'browser-real',actor_pseudo:'Camille'}},
     {id:'22222222-2222-4222-8222-222222222222',event_type:'PAGE_HOME_VIEWED',created_at:new Date().toISOString(),metadata:{visitor_session_id:'browser-real',actor_pseudo:'Camille'}}
    ]})};return q;}});
@@ -29,6 +31,16 @@ const root=path.resolve(__dirname,'../../..');
  const overflow=async()=>{const issue=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?null:{url:location.pathname,width:innerWidth,nodes:Array.from(document.querySelectorAll('body *')).filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.right>innerWidth+1}).slice(0,8).map(el=>({tag:el.tagName,class:el.className,id:el.id,right:el.getBoundingClientRect().right}))});assert.equal(issue,null,JSON.stringify(issue));};
  await page.goto('http://admin.test/admin.html');await page.locator('#gtr-admin-panel').waitFor({state:'visible'});
  assert.equal(await page.locator('.admin-quicklinks a').count(),10);assert.equal(await page.locator('.admin-hub-group').count(),3);assert.equal(await page.locator('.topbar-nav').count(),0);assert.equal(await page.locator('#act-dashboard,#admin-home-alerts,#admin-participation-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);await overflow();await page.screenshot({path:'/tmp/admin-hub-mobile.png',fullPage:true});
+ await page.locator('.admin-quicklinks').getByRole('link',{name:'Itinéraires',exact:false}).click();
+ await page.locator('#ar-rides-list .ar-ride-card').last().waitFor({state:'visible'});
+ assert.equal(await page.locator('#ar-rides-list .ar-ride-card').count(),2);
+ for(const width of [320,390,1100]){
+  await page.setViewportSize({width,height:844});await overflow();
+  const spacing=await page.evaluate(()=>{const list=document.querySelector('#ar-rides-list > .go-sc-list'),cards=[...list.querySelectorAll('.ar-ride-card')],style=getComputedStyle(cards[0]);return {gap:parseFloat(getComputedStyle(list).gap),border:parseFloat(style.borderTopWidth),accent:parseFloat(style.borderLeftWidth)};});
+  assert(spacing.gap>=24);assert.equal(spacing.border,2);assert.equal(spacing.accent,4);
+ }
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/admin-itineraires-mobile.png',fullPage:true});
+ await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-hub-group').first().waitFor();
  await page.locator('.admin-quicklinks').getByRole('link',{name:/Mes sorties/}).click();
  await page.getByRole('heading',{name:'Mes sorties',exact:true}).waitFor();
  assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"], .tr-outings-create, [data-authorized-create-sortie]').count(),0);
