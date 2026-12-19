@@ -13,6 +13,7 @@
   ];
 
   var ACCOUNT_LINKS = [
+    { label: "Le Café du Goëlo", href: "cafe.html" },
     { label: "Mon profil", href: "profile.html" },
     { label: "Mes inscriptions", href: "my-bookings.html" }
   ];

@@ -1,0 +1,202 @@
+(() => {
+'use strict'
+const $=s=>document.querySelector(s)
+const paths={cup:'M3 9H17V14Q17 20 10 20T3 14ZM17 10H19Q24 13 17 16M6 3L7 6M11 3L12 6M2 22H20',chat:'M3 4H21V18H9L3 22ZM7 9H17M7 13H14',calendar:'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21',bell:'M3 18H21Q18 15 18 10A6 6 0 0 0 6 10Q6 15 3 18M10 21Q12 23 14 21M12 2V4',user:'M7 7a5 5 0 1 1 10 0a5 5 0 1 1-10 0M3 22Q3 14 12 14T21 22',send:'M3 4L22 12 3 20 6 12ZM6 12H21',back:'M15 5L8 12 15 19',more:'M5 12h1m5 0h1m5 0h1'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const sb=window.goeloGetSb?.()
+const wide=matchMedia('(min-width:761px)')
+const app=$('#app'), gate=$('#gate'), log=$('#messages'), input=$('#input'), modal=$('dialog')
+const format=t=>t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''
+const button=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-action="'+action+'">'+label+'</button>'
+const badge=n=>n?'<span class="badge">'+n+'</span>':''
+const room=()=>rooms.find(r=>r.key===key)
+const active=()=>!document.hidden&&(wide.matches||document.body.classList.contains('chat'))
+const route=k=>'parcours.html?id='+encodeURIComponent(k)
+const deepLink=new URLSearchParams(location.search).get('sortie')
+let user='',key='general',rooms=[],messages=[],tab=0,filter=0,admin=false
+let reply,selected,channel,interval,timer,epoch=0,sequence=0,more=false,busy=false
+const drafts=new Map()
+function toast(s){
+ clearTimeout(timer);$('#toast').textContent=s
+ timer=setTimeout(()=>$('#toast').textContent='',3500)
+}
+function show(html){$('#options').innerHTML=html;if(!modal.open)modal.showModal()}
+function fail(text){
+ app.hidden=true;gate.hidden=false
+ gate.innerHTML='<h1>Le Café du Goëlo</h1><p>'+esc(text)+'</p><a href="profile.html">Mon profil · Connexion →</a><a href="index.html">Retour à l’accueil</a>'+button('retry','Réessayer','pill')
+}
+async function rpc(name,args={}){
+ const {data,error}=await sb.rpc('cafe_'+name,args)
+ if(error)throw error
+ return data
+}
+function action(type,id=null,body=null){
+ return rpc('action',{p_room:key,p_action:type,p_id:id,p_body:body})
+}
+function drawList(){
+ const total=rooms.reduce((n,r)=>n+r.unread,0)
+ const alerts=rooms.filter(r=>!r.muted&&r.unread)
+ $('nav').innerHTML=['Discussions','Sorties','Alertes','Moi'].map((label,i)=>
+  button('tab'+i,icon(['chat','calendar','bell','user'][i])+label+badge(i===0?total:i===2?alerts.length:0),i===tab?'active':'')).join('')
+ let html=''
+ if(tab===3){
+  html='<h2>Mon espace</h2><div class="card"><b>'+esc(window.GoeloAuthState.getState().pseudo||'Cycliste')+'</b><p>'+(admin?'Administration · Tu peux retirer un message en appuyant dessus.':'Appuie sur un message pour répondre, réagir ou retirer tes propres messages.')+'</p><a class="block" href="profile.html">Mon profil</a><a class="block" href="my-bookings.html">Mes inscriptions</a><a class="block" href="index.html">Retour à l’accueil</a></div>'
+ }else{
+  html=tab===0?'<div class="actions">'+['Tout','Non lus'].map((s,i)=>button('filter'+i,s,i===filter?'active':'')).join('')+'</div>':tab===1?'<h2>Sorties</h2>':'<h2>Alertes</h2><p class="card">Discussions non lues hors mode silencieux. Les alertes restent dans le Café.</p>'
+  const items=rooms.map((r,i)=>{
+   if((tab===0&&filter&&!r.unread)||(tab===1&&!i)||(tab===2&&!alerts.includes(r)))return ''
+   const avatar='<span class="avatar">'+icon(i?'calendar':'cup')+'</span>'
+   const date=r.day?String(r.day).split('-').reverse().join('/'):''
+   return button('open'+i,avatar+'<div class="fill"><div class="row"><b class="cut">'+esc(r.title)+'</b>'+badge(r.unread)+'</div><span class="cut last">'+esc(r.preview||'Lancer la discussion')+'</span><small>'+esc([date,format(r.time),r.muted?'Silencieux':''].filter(Boolean).join(' · '))+'</small></div>','thread'+(r.key===key?' current':''))
+  }).join('')
+  html+=items||'<p class="card">'+(tab===1?'Aucune sortie publiée.':'Tout est lu !')+'</p>'
+ }
+ $('#list').innerHTML=html
+}
+function drawChat(stick=false){
+ const r=room()
+ if(!r)return
+ $('header').innerHTML='<button data-action="back" class="icon" aria-label="Retour" id="back">'+icon('back')+'</button><span class="avatar">'+icon(key==='general'?'cup':'calendar')+'</span><div class="fill"><b class="cut">'+esc(r.title)+'</b><small>'+(r.muted?'Silencieux':'Réservé aux membres')+'</small></div><button data-action="settings" class="icon" aria-label="Options">'+icon('more')+'</button>'
+ $('#context').innerHTML=key==='general'?'':'<a href="'+route(key)+'">Voir la sortie · '+esc(r.day||r.title)+' →</a>'
+ const y=log.scrollTop
+ log.innerHTML=(more?button('older','Messages précédents','pill'):'')+(messages.map(m=>{
+  const by=esc(m.name)
+  const text=(m.mine?'':'<span class="sender green">'+by+'</span>')+(m.quote?'<blockquote>'+esc(m.quote)+'</blockquote>':'')+'<span class="copy">'+esc(m.body)+'</span><time>'+(m.likes?'👍 '+Number(m.likes)+' · ':'')+format(m.time)+'</time>'
+  return '<div class="msg '+(m.mine?'mine':'')+'">'+(m.mine?'':'<span class="avatar">'+esc(Array.from(m.name)[0])+'</span>')+button('msg'+m.id,text,'bubble')+'</div>'
+ }).join('')||'<p class="day">À toi de lancer la discussion !</p>')
+ $('#quote').innerHTML=reply?'<div class="row"><span class="cut">'+esc(reply.name+' · '+reply.body)+'</span>'+button('unquote','✕','icon')+'</div>':''
+ log.scrollTop=stick?log.scrollHeight:y
+}
+async function refresh(force=false){
+ if(!user)return
+ const token=++sequence
+ try{
+  const result=await rpc('list')
+  if(token!==sequence)return
+  if(!result.rooms.length){clear();fail('Un profil membre est nécessaire.');return}
+  const previous=rooms
+  rooms=result.rooms;admin=result.admin
+  if(!room()){
+   key='general';reply=null;messages=[];input.value='';modal.close()
+   toast('Cette sortie n’est pas accessible.');force=true
+  }
+  for(const r of rooms){
+   const old=previous.find(p=>p.key===r.key)
+   if(old&&r.unread>old.unread&&!r.muted&&(r.key!==key||!active()))toast('Nouveau message · '+r.title)
+  }
+  const next=await rpc('history',{p_room:key})
+  if(token!==sequence)return
+  const bottom=force||log.scrollHeight-log.scrollTop-log.clientHeight<60
+  const unchanged=messages.length>50&&messages.at(-1)?.id===next.at(-1)?.id
+  // Preserve the reader's position during periodic checks, drop stale pages on change.
+  if(!unchanged||force||JSON.stringify(messages.slice(-50))!==JSON.stringify(next)){
+   messages=next;more=next.length===50
+  }
+  if(reply&&!messages.some(m=>m.id===reply.id))reply=null
+  if(!interval){
+ interval=setInterval(()=>{if(!document.hidden)refresh()},45000)
+ channel=sb.channel('cafe-activity').on('postgres_changes',{event:'*',schema:'public',table:'cafe_activity'},()=>refresh()).subscribe()
+  }
+  gate.hidden=true;app.hidden=false;$('#writing').textContent=''
+  if(active()&&bottom&&room().unread&&next.length){
+   await action('read',next.at(-1).id)
+   if(token!==sequence)return
+   room().unread=0
+  }
+  drawList();drawChat(bottom)
+ }catch(e){
+  if(token!==sequence)return
+  if(e.code==='PGRST202'||e.code==='PGRST205'){
+   clear()
+   gate.hidden=false
+   gate.innerHTML='<a href="index.html">← GoëloRides</a><h1>Le Café du Goëlo<span>.</span></h1><p class="green">Ouverture prochaine</p><p>Tu pourras bientôt échanger avec les autres membres, préparer les parcours et organiser les départs. La messagerie n’est pas encore activée.</p><a href="sorties.html">Voir les sorties →</a>'+button('retry','Actualiser','pill')
+   return
+  }
+  if(app.hidden||e.code==='42501'){clear();fail('Discussion indisponible. Vérifie ta connexion et ton profil.')}
+  else $('#writing').textContent='Connexion interrompue · Nouvelle tentative automatique'
+ }
+}
+function openRoom(k){
+ drafts.set(key,input.value);key=k;input.value=drafts.get(k)||''
+ reply=null;messages=[];more=false
+ document.body.classList.add('chat');drawChat(true);refresh(true)
+}
+async function mutate(type,id=null,body=null){
+ if(busy)return
+ const token=epoch,origin=key
+ busy=true
+ try{
+  await action(type,id,body)
+  if(token!==epoch)return
+  if(type==='post'){
+   if(origin===key){if(input.value.trim()===body)input.value='';reply=null}
+   else if(drafts.get(origin)?.trim()===body)drafts.delete(origin)
+  }
+  await refresh(type==='post'&&origin===key)
+ }catch(e){
+  if(token===epoch)toast(e.message?.startsWith('Trop de messages')?e.message:'Action impossible. Vérifie la discussion.')
+ }finally{if(token===epoch)busy=false}
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(input.value.trim())mutate('post',reply?.id||null,input.value.trim())
+}
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action
+ if(!a)return
+ if(a==='retry'){location.reload();return}
+ const n=Number(a.replace(/\D/g,''))
+ if(a.startsWith('open'))return openRoom(rooms[n].key)
+ if(a.startsWith('filter')){filter=n;return drawList()}
+ if(a.startsWith('tab')){tab=n;drawList();$('#list').scrollTop=0;return}
+ if(a==='back'){document.body.classList.remove('chat');drawList();return}
+ if(a==='settings')return show(button(room().muted?'unmute':'mute',room().muted?'Réactiver les alertes':'Mettre en silencieux')+'<a class="block" href="index.html">Retour à l’accueil</a>')
+ if(a==='older'){
+  const token=sequence,first=messages[0].id
+  try{
+   const older=await rpc('history',{p_room:key,p_before:first})
+   if(token!==sequence||first!==messages[0]?.id)return
+   const height=log.scrollHeight
+   more=older.length===50;messages=older.concat(messages);drawChat();log.scrollTop+=log.scrollHeight-height
+  }catch{toast('Historique indisponible')}
+  return
+ }
+ if(a.startsWith('msg')){
+  selected=messages.find(m=>m.id===n)
+  if(!selected)return
+  return show(button('reply','Répondre')+button(selected.liked?'unlike':'like',selected.liked?'Retirer 👍':'Réagir 👍')+((admin||selected.mine)?button('remove','Supprimer','danger'):''))
+ }
+ if(a==='remove')return show(button('delete','Confirmer la suppression','danger'))
+ modal.close()
+ if(a==='reply'||a==='unquote'){reply=a==='reply'?selected:null;drawChat();input.focus()}
+ if(['delete','like','unlike'].includes(a))mutate(a,selected.id)
+ if(['mute','unmute'].includes(a))mutate(a)
+})
+function clear(){
+ epoch++;sequence++;user='';admin=false;busy=false;rooms=[];messages=[];reply=selected=null
+ drafts.clear();input.value='';modal.close();app.hidden=true;document.body.classList.remove('chat')
+ for(const s of ['#list','nav','header','#context','#messages','#quote','#options','#toast','#writing'])$(s).textContent=''
+ clearInterval(interval);interval=null
+ if(channel)sb.removeChannel(channel)
+ channel=null
+}
+function sync(state){
+ if(state.pending)return
+ const who=state.user?.id
+ if(!who||state.user.is_anonymous){clear();fail('Connecte-toi avec ton compte GoëloRides pour participer.');return}
+ if(who===user)return
+ clear();user=who;key=deepLink||'general';tab=filter=0
+ if(deepLink)document.body.classList.add('chat')
+ refresh(true)
+
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+wide.onchange=()=>refresh(true)
+$('.send').innerHTML=icon('send')
+if(sb&&window.GoeloAuthState){
+ window.GoeloAuthState.subscribe(sync)
+ sync(window.GoeloAuthState.getState())
+}else fail('Connexion indisponible.')
+})()

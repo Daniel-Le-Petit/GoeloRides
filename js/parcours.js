@@ -979,6 +979,12 @@
         console.warn("[parcours] aucune donn\u00e9e de trac\u00e9 pour", sortie.id);
       }
 
+      const cafeLink = document.getElementById("cafe-room");
+      if (cafeLink && result.data.is_active === true && fc.visibility === "public" &&
+          ["publiee","published","open","complete","closed"].includes(fc.sortieStatus)) {
+        cafeLink.href = "cafe.html?sortie=" + encodeURIComponent(id);
+        cafeLink.hidden = false;
+      }
       await syncParticipantsUI();
       await renderAll();
       loadWeather();
