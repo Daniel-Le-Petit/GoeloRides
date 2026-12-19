@@ -362,7 +362,17 @@
   /* ══════════════════════════════════════════════════════════════
      INIT — point d'entrée unique
      ══════════════════════════════════════════════════════════════ */
+  function syncAdminCreate(role, user, pending) {
+    // Les liens de création ne sont visibles qu’après résolution du rôle réel.
+    var show = !pending && role === "admin" && !!(user && user.id);
+    document.querySelectorAll("[data-admin-create-sortie]").forEach(function (link) {
+      link.hidden = !show;
+      link.style.display = show ? "" : "none";
+    });
+  }
+
   function startWithRole(role, user) {
+    syncAdminCreate(role, user, false);
     var gate = document.getElementById("gate-panel");
     var dash = document.getElementById("dashboard");
 
@@ -383,6 +393,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    if (window.GoeloAuthState) {
+      var syncCreateState = function (state) { syncAdminCreate(state.role, state.user, state.pending); };
+      syncCreateState(window.GoeloAuthState.getState());
+      window.GoeloAuthState.subscribe(syncCreateState);
+    }
     document.addEventListener("click", function (e) {
       var btn = e.target.closest("[data-go-sc-cancel]");
       if (!btn) return;

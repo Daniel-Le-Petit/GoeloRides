@@ -1,4 +1,4 @@
-/** Accès rapide de l’accueil, réservé au rôle admin confirmé. */
+/** Accès rapide de l’accueil, réservé aux Ride Leaders et admins confirmés. */
 (function () {
   'use strict';
 
@@ -9,7 +9,7 @@
     if (!actions || !auth) return;
 
     function sync(state) {
-      actions.hidden = !state || state.pending || !state.user || state.role !== 'admin';
+      actions.hidden = !state || state.pending || !state.user || (state.role !== 'admin' && state.role !== 'team_rider');
       if (group) group.classList.toggle('gr-hero-ctas--admin', !actions.hidden);
     }
 

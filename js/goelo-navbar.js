@@ -9,7 +9,7 @@
     { id: "albums", label: "Album du groupe", href: "dans-la-roue.html" },
     { id: "groupes", label: "Groupes", href: "groupes.html" },
     { id: "infos", label: "Infos pratiques", href: "infos-pratiques.html" },
-    { id: "actus", label: "Actualités", href: "https://www.instagram.com/goelo.rides/", external: true }
+    { id: "bookings", label: "Mes sorties", href: "my-bookings.html", personal: true }
   ];
 
   var ACCOUNT_LINKS = [
@@ -66,7 +66,8 @@
   function navLinkHtml(link, activeId) {
     var current = link.id === activeId ? ' aria-current="page"' : "";
     var ext = link.external ? ' target="_blank" rel="noopener noreferrer"' : "";
-    return '<li><a href="' + link.href + '"' + current + ext + ">" + link.label + "</a></li>";
+    var personal = link.personal ? ' data-goelo-my-rides hidden style="display:none"' : "";
+    return '<li' + personal + '><a href="' + link.href + '"' + current + ext + ">" + link.label + "</a></li>";
   }
 
   function greetingName(pseudo, user) {
@@ -203,7 +204,18 @@
     });
   }
 
+  function syncMyRides(role, user, pending) {
+    var show = !pending && !!user && ["user", "team_rider", "admin"].indexOf(role) !== -1;
+    global.document.querySelectorAll("[data-goelo-my-rides]").forEach(function (item) {
+      var link = item.querySelector("a");
+      if (link) link.href = role === "admin" || role === "team_rider" ? "team-rider.html" : "my-bookings.html";
+      item.hidden = !show;
+      item.style.display = show ? "" : "none";
+    });
+  }
+
   function resetAuthUi() {
+    syncMyRides("visitor", null, false);
     clearRoleBadge();
     clearGreeting();
     closeUserDropdown();
@@ -393,6 +405,7 @@
 
     if (user && r === "visitor") r = "user";
     var isVisitor = !user || r === "visitor";
+    syncMyRides(r, user, pending);
 
     var connect = global.document.querySelector("[data-goelo-navbar-connect]");
     var session = global.document.querySelector("[data-goelo-user-session]");
