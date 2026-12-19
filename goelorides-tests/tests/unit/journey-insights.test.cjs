@@ -63,3 +63,13 @@ test('détail album lisible et comptes de visites inchangés malgré plusieurs a
  assert.equal(summary.eligible,1);assert.equal(summary.seen,1);assert.equal(summary.used,1);
  assert.equal(c.GoeloActivity.registrationProgress({items:rows}).viewed,false);
 });
+
+test('les fonctionnalités récentes restent sans mesures tant qu’aucun événement dédié n’est enregistré',()=>{
+ const c=app();const summary=c.GoeloJourneyInsights.summarize([ev('page',null,0,'home')],c.GoeloActivity);
+ for(const key of ['cafe','profile','my_rides','create_ride','cafe_discussions','cafe_terrace','cafe_rides','cafe_alerts','cafe_me']){
+  const f=summary.features.find(r=>r.key===key);assert(f);assert.equal(f.eligible,0);assert.equal(f.used,0);
+ }
+ const data=[ev('available','my_rides',0,'home'),ev('exposed','my_rides',1,'home'),ev('used','my_rides',2,'home',{outcome:'clicked'})];
+ const row=c.GoeloJourneyInsights.summarize(data,c.GoeloActivity).features.find(r=>r.key==='my_rides');
+ assert.equal(row.eligible,1);assert.equal(row.seen,1);assert.equal(row.used,1);
+});
