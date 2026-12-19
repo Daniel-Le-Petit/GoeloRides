@@ -155,3 +155,17 @@ test('Le menu personnel contient Mes sorties une seule fois sous Mon profil, san
   sync(role,user,pending);assert.equal(anchor.href,href);assert.equal(child.href,href);assert.equal(anchor.hidden,hidden);assert.equal(item.hidden,hidden);
  }
 });
+
+test('Café du Goëlo : Moi affiche Mes sorties et respecte la destination du rôle',()=>{
+ const source=read('js/cafe.js');
+ const draw=source.slice(source.indexOf('function drawList(){'),source.indexOf('function drawChat('));
+ const list={innerHTML:''},nav={innerHTML:''},state={role:'user',pseudo:'Test'};
+ const context={window:{GoeloAuthState:{getState:()=>state}},rooms:[],tab:3,admin:false,$:s=>s==='nav'?nav:list,button:()=>'',icon:()=>'',badge:()=>'',esc:s=>s};
+ const render=vm.runInNewContext(draw+'\n drawList',context);
+ for(const [role,href] of [['user','my-bookings.html'],['team_rider','team-rider.html'],['admin','team-rider.html']]){
+  state.role=role;render();
+  assert(list.innerHTML.includes('href="'+href+'">Mes sorties</a>'));
+  assert(!list.innerHTML.includes('Mes inscriptions'));
+  assert(list.innerHTML.includes('href="profile.html">Mon profil</a>'));
+ }
+});
