@@ -4447,6 +4447,40 @@
     }
     .gr-hero-content a.gr-cafe-link:hover { background: white; }
     .gr-cafe-link:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    @media screen and (min-width: 1024px) {
+      .app-main--home .gr-hero-content {
+        max-width: 100rem;
+        margin-inline: auto;
+        padding-inline: clamp(2rem, 4vw, 4rem);
+        padding-top: clamp(7rem, 16svh, 12rem);
+      }
+      .app-main--home .gr-hero-headline { max-width: 15em; }
+      .gr-hero-content .gr-upcoming { max-width: none; }
+      .gr-upcoming__track .go-sc-list {
+        box-sizing: border-box;
+        width: 100%;
+        gap: 1.25rem;
+        --columns: 2;
+      }
+      .gr-upcoming__track .go-sc-list > li {
+        flex: 0 0 calc((100% + 1.25rem) / var(--columns) - 1.25rem);
+        min-width: 0;
+      }
+      .gr-hero-content .gr-hero-poll:not([hidden]) {
+        display: grid;
+        max-width: none;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+        gap: 1.25rem;
+      }
+      .gr-hero-content .gr-hero-signature { text-align: center; max-width: none; }
+      .gr-hero-content .gr-hero-ctas { justify-content: center; margin-inline: auto; }
+    }
+    @media screen and (min-width: 1140px) {
+      .gr-upcoming__track .go-sc-list { --columns: 3; }
+    }
+    @media screen and (min-width: 1520px) {
+      .gr-upcoming__track .go-sc-list { --columns: 4; }
+    }
   </style>
 </head>
 <body>
