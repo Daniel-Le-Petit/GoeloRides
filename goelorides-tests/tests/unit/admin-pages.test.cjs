@@ -110,3 +110,35 @@ test('le raccourci d’accueil reste disponible pour Ride Leaders et admins auth
  vm.runInNewContext(read('js/home-admin-actions.js'),context);
  for(const [role,user,pending,hidden] of [['visitor',null,false,true],['user',{id:'u'},false,true],['team_rider',{id:'r'},false,false],['admin',{id:'a'},false,false],['admin',{id:'a'},true,true]]){sync({role,user,pending});assert.equal(actions.hidden,hidden);}
 });
+
+test('Mes sorties : aucun écran vide, même si le rôle est déjà résolu ou arrive plus tard', async()=>{
+ const html=read('team-rider.html');
+ assert.match(html,/<div id="gate-panel">/);
+ assert.match(html,/<main class="main" id="dashboard" style="display:none">/);
+ assert.match(html,/<div class="topbar-badge go-role-badge" id="role-badge" style="display:none"><\/div>/);
+ function setup(initial,readyState='complete'){
+  const elements=new Map(), listeners={}, links=[{style:{},hidden:true},{style:{},hidden:true}];
+  const el=id=>{if(!elements.has(id))elements.set(id,{style:{},textContent:'',innerHTML:''});return elements.get(id)};
+  let state=initial, subscriber, timeout;
+  const c={console:{log(){},warn(){},error(){}},setTimeout:fn=>{timeout=fn},document:{readyState,getElementById:el,querySelectorAll:()=>links,addEventListener:(name,fn)=>listeners[name]=fn},addEventListener(){},goeloGetSb:()=>null,GoeloAuthState:{getState:()=>state,subscribe:fn=>subscriber=fn}};
+  c.window=c;
+  vm.runInNewContext(read('js/team-rider.js'),c);
+  if(readyState==='loading')listeners.DOMContentLoaded();
+  return {el,links,change(value){state=value;subscriber(state)},timeout:()=>timeout()};
+ }
+ const visitor={role:'visitor',user:null,pending:false},pending={...visitor,pending:true};
+ const a=setup(pending,'loading');
+ assert.equal(a.el('gate-panel').style.display,'block');assert.equal(a.el('dashboard').style.display,'none');assert.match(a.el('gate-status').textContent,/Vérification/);
+ a.timeout();assert.match(a.el('gate-status').textContent,/trop de temps/);
+ a.change(visitor);assert.equal(a.el('gate-panel').style.display,'block');assert.match(a.el('gate-status').textContent,/Connecte-toi/);
+ const b=setup(visitor);assert.equal(b.el('gate-panel').style.display,'block');
+ for(const role of ['team_rider','admin']){
+  const state={role,user:{id:role},pending:false};a.change(state);
+  assert.equal(a.el('dashboard').style.display,'block');assert.equal(a.el('gate-panel').style.display,'none');assert(a.links.every(link=>!link.hidden));
+  const fresh=setup(state);assert.equal(fresh.el('dashboard').style.display,'block');assert(fresh.links.every(link=>!link.hidden));
+  await Promise.resolve();
+ }
+ a.change({role:'user',user:{id:'cyclist'},pending:false});assert.equal(a.el('dashboard').style.display,'none');assert.equal(a.el('gate-panel').style.display,'block');assert.equal(a.el('demands-section').style.display,'none');assert(a.links.every(link=>link.hidden));
+ a.change({role:'team_rider',user:{id:'rl'},pending:false});assert.equal(a.el('dashboard').style.display,'block');assert(a.links.every(link=>!link.hidden));
+ a.change(visitor);assert.equal(a.el('dashboard').style.display,'none');assert(a.links.every(link=>link.hidden));
+});
