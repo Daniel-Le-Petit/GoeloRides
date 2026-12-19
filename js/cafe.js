@@ -41,7 +41,9 @@ function drawList(){
   button('tab'+i,icon(['chat','calendar','bell','user'][i])+label+badge(i===0?total:i===2?alerts.length:0),i===tab?'active':'')).join('')
  let html=''
  if(tab===3){
-  html='<h2>Mon espace</h2><div class="card"><b>'+esc(window.GoeloAuthState.getState().pseudo||'Cycliste')+'</b><p>'+(admin?'Administration · Tu peux retirer un message en appuyant dessus.':'Appuie sur un message pour répondre, réagir ou retirer tes propres messages.')+'</p><a class="block" href="profile.html">Mon profil</a><a class="block" href="my-bookings.html">Mes inscriptions</a><a class="block" href="index.html">Retour à l’accueil</a></div>'
+  const role=window.GoeloAuthState.getState().role
+  const myRides=role==='admin'||role==='team_rider'?'team-rider.html':'my-bookings.html'
+  html='<h2>Mon espace</h2><div class="card"><b>'+esc(window.GoeloAuthState.getState().pseudo||'Cycliste')+'</b><p>'+(admin?'Administration · Tu peux retirer un message en appuyant dessus.':'Appuie sur un message pour répondre, réagir ou retirer tes propres messages.')+'</p><a class="block" href="profile.html">Mon profil</a><a class="block" href="'+myRides+'">Mes sorties</a><a class="block" href="index.html">Retour à l’accueil</a></div>'
  }else{
   html=tab===0?'<div class="actions">'+['Tout','Non lus'].map((s,i)=>button('filter'+i,s,i===filter?'active':'')).join('')+'</div>':tab===1?'<h2>Sorties</h2>':'<h2>Alertes</h2><p class="card">Discussions non lues hors mode silencieux. Les alertes restent dans le Café.</p>'
   if(tab===0&&!filter){
@@ -281,7 +283,7 @@ function sync(state){
   if(!$('#enter'))welcome()
   return
  }
- if(who===user)return
+ if(who===user){if(tab===3)drawList();return}
  clear();user=who;key=deepLink||'general';tab=filter=0
  if(deepLink)document.body.classList.add('chat')
  refresh(true)
