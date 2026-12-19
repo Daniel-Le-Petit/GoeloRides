@@ -133,3 +133,25 @@ test('Mes sorties : aucun écran vide, même si le rôle est déjà résolu ou a
  a.change({role:'team_rider',user:{id:'rl'},pending:false});assert.equal(a.el('dashboard').style.display,'block');
  a.change(visitor);assert.equal(a.el('dashboard').style.display,'none');
 });
+
+test('Le menu personnel contient Mes sorties une seule fois sous Mon profil, sans Mes inscriptions',()=>{
+ const html=read('profile.html'),source=read('js/goelo-navbar.js');
+ assert(!html.includes('class="ac-account-nav"'));
+ assert(html.includes('class="ac-outings-link" href="my-bookings.html"'));
+ const init=source.slice(source.indexOf('  var NAV_LINKS'),source.indexOf('  function collectExtras'));
+ const builders=vm.runInNewContext(init+'\n({buildNavbarHtml,buildDrawerHtml})');
+ const desktop=builders.buildNavbarHtml('home','default'), mobile=builders.buildDrawerHtml('home');
+ for(const menu of [desktop,mobile]){
+  assert.equal((menu.match(/>Mes sorties<\/a>/g)||[]).length,1);
+  assert(!menu.includes('Mes inscriptions'));
+  assert(menu.indexOf('>Mon profil</a>')<menu.indexOf('>Mes sorties</a>'));
+  assert(menu.indexOf('>Mes sorties</a>')>menu.indexOf('>Le Café du Goëlo</a>'));
+  assert.match(menu,/data-goelo-my-rides hidden style="display:none"/);
+ }
+ const anchor={tagName:'A',style:{}},child={href:''},item={tagName:'LI',style:{},querySelector:()=>child};
+ const syncCode=source.match(/  function syncMyRides\([\s\S]*?\n  }\n/)[0];
+ const sync=vm.runInNewContext(syncCode+'\n syncMyRides',{global:{document:{querySelectorAll:()=>[anchor,item]}}});
+ for(const [role,pending,user,href,hidden] of [['visitor',false,null,'my-bookings.html',true],['user',false,{id:'u'},'my-bookings.html',false],['team_rider',false,{id:'r'},'team-rider.html',false],['admin',false,{id:'a'},'team-rider.html',false],['admin',true,{id:'a'},'team-rider.html',true]]){
+  sync(role,user,pending);assert.equal(anchor.href,href);assert.equal(child.href,href);assert.equal(anchor.hidden,hidden);assert.equal(item.hidden,hidden);
+ }
+});
