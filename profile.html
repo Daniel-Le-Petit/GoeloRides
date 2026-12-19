@@ -52,6 +52,13 @@
           <section class="ac-member-card">
             <p class="ac-kicker">GOËLO RIDES · LES CYCLISTES</p>
             <div class="ac-avatar" id="profile-avatar" aria-hidden="true">GR</div>
+            <div id="photo-controls" hidden>
+              <input type="file" id="photo-file" accept="image/*" hidden>
+              <button type="button" class="ac-btn ac-btn--secondary" id="photo-add">Ajouter une photo</button>
+              <button type="button" class="ac-btn ac-btn--secondary" id="photo-remove" hidden>Supprimer la photo</button>
+              <p class="ac-member-city">Recadrage carré automatique · Visible par les membres</p>
+              <p id="photo-status" role="status"></p>
+            </div>
             <h2 id="profile-name">—</h2>
             <span class="ac-role" id="profile-role">Cycliste</span>
             <p class="ac-member-city" id="profile-summary-city">Ville à renseigner</p>
@@ -109,7 +116,7 @@
   <script src="js/goelo-profile.js?v=20261031-email-modal-v4"></script>
   <script src="js/goelo-ui.js"></script>
   <script src="js/goelo-navbar.js"></script>
-  <script src="js/profile.js?v=20261031-email-modal-v4"></script>
+  <script src="js/profile.js?v=avatars1"></script>
 <script src="js/goelo-back-navigation.js" defer></script>
 <script src="goelo-onesignal.js?v=20261106-participation-push" defer></script>
 </body>

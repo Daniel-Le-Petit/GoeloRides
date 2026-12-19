@@ -85,6 +85,79 @@
   }
 
   /* ── Chargement des données ─────────────────────────────────── */
+  async function setupPhoto(sb, avatar, request, user) {
+    const add = $('photo-add'), remove = $('photo-remove'), file = $('photo-file');
+    const status = $('photo-status'), initials = avatar.textContent;
+    const current = () => generation === request && activeUser === user;
+    status.textContent = '';
+    try {
+      const {data:path,error} = await sb.rpc('my_avatar_path');
+      if (!current() || error || !path) return;
+      const bucket = sb.storage.from('member-avatars');
+      function display(blob) {
+        avatar.textContent = initials;
+        remove.hidden = !blob;
+        add.textContent = blob ? 'Changer la photo' : 'Ajouter une photo';
+        if (!blob) return;
+        const img = new Image();
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover';
+        const url = URL.createObjectURL(blob);
+        img.onload = img.onerror = () => URL.revokeObjectURL(url);
+        img.src = url;
+        avatar.replaceChildren(img);
+      }
+      const result = await bucket.list('', {search:path});
+      if (result.error) throw result.error;
+      const exists = result.data.some(item => item.name === path);
+      const photo = exists ? await bucket.download(path) : {};
+      if (!current()) return;
+      if (photo.error) throw photo.error;
+      display(photo.data);
+      async function change(source) {
+        if (!current() || add.disabled) return;
+        add.disabled = remove.disabled = true;
+        status.textContent = 'Enregistrement…';
+        try {
+          const blob = source ? await cropPhoto(source) : null;
+          if (!current()) return;
+          const response = blob ? await bucket.upload(path,blob,{upsert:true,cacheControl:'0',contentType:'image/jpeg'}) : await bucket.remove([path]);
+          if (response.error) throw response.error;
+          if (!current()) return;
+          display(blob);
+          status.textContent = blob ? 'Photo enregistrée.' : 'Photo supprimée.';
+        } catch {
+          if (current()) status.textContent = 'Échec de la modification. Vérifie ta connexion ou essaie une autre image.';
+        } finally {
+          if (current()) add.disabled = remove.disabled = false;
+        }
+      }
+      add.disabled = remove.disabled = false;
+      add.onclick = () => file.click();
+      file.onchange = () => { const source = file.files[0]; file.value = ''; if (source) change(source); };
+      remove.onclick = () => { if (confirm('Supprimer ta photo de profil ?')) change(null); };
+      show('photo-controls');
+    } catch {
+      if (current()) showBanner('Photo indisponible. Recharge la page pour réessayer.');
+    }
+  }
+
+  async function cropPhoto(file) {
+    if (file.size > 25*1024*1024 || !/^image\/(jpeg|png|webp|heic|heif|avif|gif)$/i.test(file.type)) throw Error();
+    const image = new Image(), url = URL.createObjectURL(file);
+    try {
+      image.src = url;
+      await image.decode();
+      const w = image.naturalWidth, h = image.naturalHeight, side = Math.min(w,h);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      canvas.getContext('2d').drawImage(image,(w-side)/2,(h-side)/2,side,side,0,0,256,256);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.82));
+      if (!blob) throw Error();
+      return blob;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
   async function loadProfile(user) {
     var sb = getSb();
     if (!sb) {
@@ -96,6 +169,7 @@
       return;
     }
 
+    hide('photo-controls');
     var request = ++generation;
     activeUser = user;
     showLoading();
@@ -144,6 +218,7 @@
       }
     }
 
+    if (avatar && !fetchError) setupPhoto(sb, avatar, request, user);
     setText("profile-name", pseudo);
     setText("profile-role", ROLE_LABELS[role] || role);
     var metadata = user.user_metadata || {};

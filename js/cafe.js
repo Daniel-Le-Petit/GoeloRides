@@ -60,11 +60,28 @@ function drawChat(stick=false){
  $('header').innerHTML='<button data-action="back" class="icon" aria-label="Retour" id="back">'+icon('back')+'</button><span class="avatar">'+icon(key==='general'?'cup':'calendar')+'</span><div class="fill"><b class="cut">'+esc(r.title)+'</b><small>'+(r.muted?'Silencieux':'Réservé aux membres')+'</small></div><button data-action="settings" class="icon" aria-label="Options">'+icon('more')+'</button>'
  $('#context').innerHTML=key==='general'?'':'<a href="'+route(key)+'">Voir la sortie · '+esc(r.day||r.title)+' →</a>'
  const y=log.scrollTop
- log.innerHTML=(more?button('older','Messages précédents','pill'):'')+(messages.map(m=>{
+ log.innerHTML=(more?button('older','Messages précédents','pill'):'')+(messages.map((m,i)=>{
+  const prev=messages[i-1]
+  const grouped=m.sender && prev?.sender===m.sender && Date.parse(m.time)-Date.parse(prev.time)<300000
   const by=esc(m.name)
-  const text=(m.mine?'':'<span class="sender green">'+by+'</span>')+(m.quote?'<blockquote>'+esc(m.quote)+'</blockquote>':'')+'<span class="copy">'+esc(m.body)+'</span><time>'+(m.likes?'👍 '+Number(m.likes)+' · ':'')+format(m.time)+'</time>'
-  return '<div class="msg '+(m.mine?'mine':'')+'">'+(m.mine?'':'<span class="avatar">'+esc(Array.from(m.name)[0])+'</span>')+button('msg'+m.id,text,'bubble')+'</div>'
+  const photo=m.photo && /^[0-9a-f]{32}$/.test(m.sender)?' data-photo="'+m.sender+'"':''
+  const face='<span aria-hidden="true" class="avatar"'+(grouped?'':photo)+'>'+esc(Array.from(m.name)[0])+'</span>'
+  const text=(grouped?'':'<span class="sender green">'+by+'</span>')+(m.quote?'<blockquote>'+esc(m.quote)+'</blockquote>':'')+'<span class="copy">'+esc(m.body)+'</span><time>'+(m.likes?'👍 '+Number(m.likes)+' · ':'')+format(m.time)+'</time>'
+  return '<div class="msg '+(m.mine?'mine ':'')+(grouped?'continued':'')+'">'+face+button('msg'+m.id,text,'bubble')+'</div>'
  }).join('')||'<p class="day">À toi de lancer la discussion !</p>')
+ const downloads=new Map()
+ for(const node of log.querySelectorAll('[data-photo]')){
+  const path=node.dataset.photo+'.jpg'
+  if(!downloads.has(path)) downloads.set(path,sb.storage.from('member-avatars').download(path))
+  downloads.get(path).then(({data,error})=>{
+   if(error||!data||!node.isConnected)return
+   const img=new Image(),url=URL.createObjectURL(data)
+   img.alt=''
+   img.onload=()=>{ URL.revokeObjectURL(url);node.replaceChildren(img) }
+   img.onerror=()=>URL.revokeObjectURL(url)
+   img.src=url
+  }).catch(()=>{})
+ }
  $('#quote').innerHTML=reply?'<div class="row"><span class="cut">'+esc(reply.name+' · '+reply.body)+'</span>'+button('unquote','✕','icon')+'</div>':''
  log.scrollTop=stick?log.scrollHeight:y
 }
