@@ -39,3 +39,7 @@ dialog{background:#1b1f21;color:white;width:min(92vw,380px);border:1px solid #44
 #messages{overflow-anchor:none}
 .bubble{white-space:normal}.copy{white-space:pre-wrap}
 #panel-note{padding:10px 15px;color:#ffca91}
+#gate {margin:0 auto;min-height:100svh;max-width:620px;padding:38svh 6% 3rem;background:linear-gradient(transparent 15%,#080a0bde 46%,#080a0b 70%),url(../../assets/immersion-2027.webp) center 36%/cover}
+#gate h1{margin-top:12px}
+#gate p{margin:18px 0}
+#gate .green{font-weight:bold}

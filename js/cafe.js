@@ -24,7 +24,7 @@ function toast(s){
 function show(html){$('#options').innerHTML=html;if(!modal.open)modal.showModal()}
 function fail(text){
  app.hidden=true;gate.hidden=false
- gate.innerHTML='<h1>Le Café Goëlo</h1><p>'+esc(text)+'</p><a href="profile.html">Mon profil · Connexion →</a><a href="index.html">Retour à l’accueil</a>'+button('retry','Réessayer','pill')
+ gate.innerHTML='<h1>Le Café du Goëlo</h1><p>'+esc(text)+'</p><a href="profile.html">Mon profil · Connexion →</a><a href="index.html">Retour à l’accueil</a>'+button('retry','Réessayer','pill')
 }
 async function rpc(name,args={}){
  const {data,error}=await sb.rpc('cafe_'+name,args)
@@ -94,6 +94,10 @@ async function refresh(force=false){
    messages=next;more=next.length===50
   }
   if(reply&&!messages.some(m=>m.id===reply.id))reply=null
+  if(!interval){
+ interval=setInterval(()=>{if(!document.hidden)refresh()},45000)
+ channel=sb.channel('cafe-activity').on('postgres_changes',{event:'*',schema:'public',table:'cafe_activity'},()=>refresh()).subscribe()
+  }
   gate.hidden=true;app.hidden=false;$('#writing').textContent=''
   if(active()&&bottom&&room().unread&&next.length){
    await action('read',next.at(-1).id)
@@ -103,6 +107,12 @@ async function refresh(force=false){
   drawList();drawChat(bottom)
  }catch(e){
   if(token!==sequence)return
+  if(e.code==='PGRST202'||e.code==='PGRST205'){
+   clear()
+   gate.hidden=false
+   gate.innerHTML='<a href="index.html">← GoëloRides</a><h1>Le Café du Goëlo<span>.</span></h1><p class="green">Ouverture prochaine</p><p>Tu pourras bientôt échanger avec les autres membres, préparer les parcours et organiser les départs. La messagerie n’est pas encore activée.</p><a href="sorties.html">Voir les sorties →</a>'+button('retry','Actualiser','pill')
+   return
+  }
   if(app.hidden||e.code==='42501'){clear();fail('Discussion indisponible. Vérifie ta connexion et ton profil.')}
   else $('#writing').textContent='Connexion interrompue · Nouvelle tentative automatique'
  }
@@ -167,7 +177,7 @@ function clear(){
  epoch++;sequence++;user='';admin=false;busy=false;rooms=[];messages=[];reply=selected=null
  drafts.clear();input.value='';modal.close();app.hidden=true;document.body.classList.remove('chat')
  for(const s of ['#list','nav','header','#context','#messages','#quote','#options','#toast','#writing'])$(s).textContent=''
- clearInterval(interval)
+ clearInterval(interval);interval=null
  if(channel)sb.removeChannel(channel)
  channel=null
 }
@@ -179,8 +189,7 @@ function sync(state){
  clear();user=who;key=deepLink||'general';tab=filter=0
  if(deepLink)document.body.classList.add('chat')
  refresh(true)
- interval=setInterval(()=>{if(!document.hidden)refresh()},45000)
- channel=sb.channel('cafe-activity').on('postgres_changes',{event:'*',schema:'public',table:'cafe_activity'},()=>refresh()).subscribe()
+
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})

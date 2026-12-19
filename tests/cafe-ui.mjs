@@ -4,7 +4,7 @@ import {readFileSync as file} from 'node:fs'
 const dom=new JSDOM(file('cafe.html','utf8'),{url:'https://test.invalid/cafe.html',runScripts:'outside-only',pretendToBeVisual:true})
 const w=dom.window,q=s=>w.document.querySelector(s)
 const pause=()=>new Promise(resolve=>setTimeout(resolve,10))
-let listener,change,history=[],signed={user:null},calls=[]
+let unavailable=false,listener,change,history=[],signed={user:null},calls=[]
 w.matchMedia=()=>({matches:false})
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
 w.HTMLDialogElement.prototype.close=function(){this.open=false}
@@ -13,6 +13,7 @@ w.goeloGetSb=()=>({
  channel(){return {on(a,b,f){change=f;return this},subscribe(){return this}}},removeChannel(){},
  async rpc(method,args){
  calls.push(method)
+ if(unavailable)return {error:{code:'PGRST202'}}
  if(method==='cafe_list')return {data:{rooms:[{key:'general',title:'Café',unread:0},{key:'5',title:'Plouha',unread:1}]}}
  if(method==='cafe_history')return {data:history.slice()}
  if(args.p_action==='post')history.push({body:args.p_body,id:1,mine:true,name:'Moi'})
@@ -34,5 +35,10 @@ q('[data-action="reply"]').click()
 assert(q('#quote').textContent.includes('Salut'))
 listener({user:null})
 assert(q('#app').hidden);assert(!q('#messages').textContent);assert(!q('#quote').textContent)
+
+unavailable=true
+listener({user:{id:'2'}});await pause()
+assert(q('#app').hidden)
+assert(q('#gate').textContent.includes('Ouverture prochaine'))
 dom.window.close()
 console.log('Café UI OK')
