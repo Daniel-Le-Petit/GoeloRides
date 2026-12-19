@@ -181,6 +181,7 @@
     if (!panel) return;
     panel.innerHTML = '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' + coverageHtml() +
       '<p class="act-observation-note">Disponible = bloc présent et affichable sur la page, même hors écran. Visible = au moins la moitié du bloc (ou de l’écran pour un grand bloc), pendant une seconde, onglet actif. Les chiffres comptent des parcours, une seule fois par fonctionnalité. Un clic seul ne confirme pas une opération réussie.</p>' +
+      '<p class="act-observation-note"><strong>Nouveaux suivis :</strong> accès au Café, au profil, à Mes sorties, à la création et aux onglets du Café. Les mesures commencent à leur mise en ligne ; aucun contenu des messages ni des formulaires n’est collecté par ce suivi.</p>' +
       '<div class="act-feature-list">' + summary.features.map(function (row) {
         return '<article class="act-feature-card"><h4>' + esc(row.label) + '</h4>' +
           (!row.eligible ? '<p>Pas encore de mesures sur les pages concernées.</p>' :
