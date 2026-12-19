@@ -1,4 +1,4 @@
-# Static site — no build. All files in repo root are published as-is.
+# Génération des sorties publiques au déploiement.
 # https://render.com/docs/static-sites
 #
 # Déploiement : pousse bien la dernière branche (Render suit Git). Inclure favicon.ico
@@ -7,4 +7,5 @@ services:
   - type: web
     name: goelo-rides
     runtime: static
-    staticPublishPath: .
+    buildCommand: node scripts/build-rides.mjs
+    staticPublishPath: ./public-build

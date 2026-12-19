@@ -168,6 +168,9 @@
   }
 
   function parcoursHref(id) {
+    if (window.goeloPublicRideIds?.includes(String(id))) {
+      return "sortie-" + encodeURIComponent(id) + ".html";
+    }
     return "parcours.html?id=" + encodeURIComponent(id);
   }
 

@@ -917,7 +917,8 @@
     try {
       setLoading(true);
 
-      var id = new URLSearchParams(location.search).get("id");
+      var snapshot = document.querySelector('meta[name="goelo-ride-id"]');
+      var id = snapshot ? snapshot.content : new URLSearchParams(location.search).get("id");
       if (!id) throw new Error("Param\u00e8tre id manquant dans l'URL");
 
       var sb = getSb();
@@ -937,6 +938,17 @@
       var fc = result.data.front_config || {};
       if (typeof fc === "string") {
         try { fc = JSON.parse(fc); } catch (e) { fc = {}; }
+      }
+
+      var publicRide = result.data.is_active === true && fc.visibility === "public" &&
+        ["publiee", "published", "open"].includes(fc.sortieStatus);
+      if (snapshot && !publicRide) {
+        // A ride changed visibility since the last static build.
+        location.replace("parcours.html?id=" + encodeURIComponent(id));
+        return;
+      }
+      if (!snapshot && publicRide && result.data.track_name) {
+        document.title = result.data.track_name + " · GoëloRides";
       }
 
       var stats = fc.stats || {};

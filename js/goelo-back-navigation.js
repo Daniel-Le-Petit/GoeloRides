@@ -13,7 +13,7 @@
     if (logo.dataset.goeloBackLogo === '1') return;
     logo.dataset.goeloBackLogo = '1';
 
-    var page = window.location.pathname.split('/').pop();
+    var page = document.querySelector('meta[name="goelo-ride-id"]') ? 'parcours.html' : window.location.pathname.split('/').pop();
     var fallbacks = {
       'parcours.html': 'sorties.html',
       'gestion-sorties.html': 'team-rider.html',

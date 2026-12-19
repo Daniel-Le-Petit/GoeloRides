@@ -80,7 +80,7 @@
     var file = path.split("/").pop() || "index.html";
     if (!file || file === "/" || file === "index.html") return "home";
     if (file === "sorties.html") return "sorties";
-    if (file === "parcours.html") return "parcours";
+    if (file === "parcours.html" || /^sortie-[a-f0-9-]+\.html$/.test(file)) return "parcours";
     if (file === "groupes.html") return "groupes";
     if (file === "infos-pratiques.html") return "infos";
     if (file === "admin.html") return "admin";

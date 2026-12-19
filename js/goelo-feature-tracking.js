@@ -10,7 +10,7 @@
     ['messenger', '[data-goelo-messenger-open]'], ['participants', '#pd-participants-title'],
     ['groups', '.gr-page-header h1'], ['practical', 'main h1'], ['album', '#gallery .cover, #gr-home-album [data-home-album-photo]'], ['album_to_rides', '.cta a[href="sorties.html"], #gr-home-album [data-home-album-rides]']
   ];
-  function identify() { return pageNames[(location.pathname.split('/').pop() || 'index.html').toLowerCase()]; }
+  function identify() { return doc.querySelector('meta[name="goelo-ride-id"]') ? 'parcours' : pageNames[(location.pathname.split('/').pop() || 'index.html').toLowerCase()]; }
   function client() {
     var sb = global.goeloGetSb && global.goeloGetSb();
     if (sb) return sb;
@@ -34,7 +34,7 @@
       var referrer = '';
       try { var u = new URL(doc.referrer); referrer = u.origin + u.pathname; } catch (_) {}
       var meta = Object.assign({ analytics_version: 1, analytics_action: action, feature: feature || null, outcome: outcome || null, page: page, page_view_id: pageId, referrer: referrer }, extra || {});
-      if (page === 'parcours') meta.route_id = new URLSearchParams(location.search).get('id');
+      if (page === 'parcours') meta.route_id = doc.querySelector('meta[name="goelo-ride-id"]')?.content || new URLSearchParams(location.search).get('id');
       // Enveloppe déjà autorisée en production. Les lecteurs distinguent analytics_action des anciennes ouvertures d'infos.
       Promise.resolve(GA.logEvent(sb, GA.EVENT_TYPES.RIDE_INFO_OPENED, meta)).catch(function () {});
     } catch (_) { /* Une mesure ne doit jamais empêcher une action. */ }
@@ -91,7 +91,7 @@
     var url;
     try { url = new URL(el.href, location.href); } catch (_) { return; }
     if (url.origin !== location.origin) return;
-    var target = pageNames[url.pathname.split('/').pop() || 'index.html'];
+    var target = /\/sortie-[a-f0-9-]+\.html$/i.test(url.pathname) ? 'parcours' : pageNames[url.pathname.split('/').pop() || 'index.html'];
     if (!target || url.pathname === location.pathname && url.search === location.search) return;
     var surface = el.closest('.goelo-mobile-tabbar, .mobile-nav') ? 'bottom' : el.closest('nav, .gr-mobile-drawer') ? 'top' : 'content';
     emit('navigation', null, 'clicked', { target_page: target, surface: surface });

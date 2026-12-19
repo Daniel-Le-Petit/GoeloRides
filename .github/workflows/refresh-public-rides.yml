@@ -1,0 +1,27 @@
+name: Refresh public ride pages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency: refresh-public-rides
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_RIDE_REFRESH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: compare
+        run: |
+          state=$(node scripts/build-rides.mjs --check)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+      - if: steps.compare.outputs.state == 'changed'
+        env:
+          HOOK: ${{ secrets.RENDER_RIDES_DEPLOY_HOOK }}
+        run: |
+          test -n "$HOOK"
+          curl --proto '=https' --fail --silent --show-error --max-time 30 --output /dev/null --request POST "$HOOK"
