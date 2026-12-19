@@ -8,14 +8,13 @@
     { id: "sorties", label: "Sorties", href: "sorties.html" },
     { id: "albums", label: "Album du groupe", href: "dans-la-roue.html" },
     { id: "groupes", label: "Groupes", href: "groupes.html" },
-    { id: "infos", label: "Infos pratiques", href: "infos-pratiques.html" },
-    { id: "bookings", label: "Mes sorties", href: "my-bookings.html", personal: true }
+    { id: "infos", label: "Infos pratiques", href: "infos-pratiques.html" }
   ];
 
   var ACCOUNT_LINKS = [
     { label: "Le Café du Goëlo", href: "cafe.html" },
-    { label: "Mon profil", href: "profile.html" },
-    { label: "Mes inscriptions", href: "my-bookings.html" }
+    { id: "profile", label: "Mon profil", href: "profile.html" },
+    { id: "bookings", label: "Mes sorties", href: "my-bookings.html", personal: true }
   ];
 
   var ROLE_ICON = "\uD83D\uDC65 ";
@@ -85,7 +84,8 @@
     var links = NAV_LINKS.map(function (l) { return navLinkHtml(l, activeId); }).join("");
 
     var accountDesktop = ACCOUNT_LINKS.map(function (l) {
-      return '<a role="menuitem" href="' + l.href + '">' + l.label + "</a>";
+      var personal = l.personal ? ' data-goelo-my-rides hidden style="display:none"' : "";
+      return '<a role="menuitem" href="' + l.href + '"' + personal + '>' + l.label + "</a>";
     }).join("");
 
     var heroClass = variant === "hero" ? " gr-nav--hero" : "";
@@ -127,7 +127,7 @@
     var mainLinks = NAV_LINKS.map(function (l) { return navLinkHtml(l, activeId); }).join("");
 
     var accountLinks = ACCOUNT_LINKS.map(function (l) {
-      return '<li><a href="' + l.href + '">' + l.label + "</a></li>";
+      return navLinkHtml(l, activeId);
     }).join("");
 
     return (
@@ -207,7 +207,7 @@
   function syncMyRides(role, user, pending) {
     var show = !pending && !!user && ["user", "team_rider", "admin"].indexOf(role) !== -1;
     global.document.querySelectorAll("[data-goelo-my-rides]").forEach(function (item) {
-      var link = item.querySelector("a");
+      var link = item.tagName === "A" ? item : item.querySelector("a");
       if (link) link.href = role === "admin" || role === "team_rider" ? "team-rider.html" : "my-bookings.html";
       item.hidden = !show;
       item.style.display = show ? "" : "none";
