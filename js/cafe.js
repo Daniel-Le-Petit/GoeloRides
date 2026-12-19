@@ -44,6 +44,12 @@ function drawList(){
   html='<h2>Mon espace</h2><div class="card"><b>'+esc(window.GoeloAuthState.getState().pseudo||'Cycliste')+'</b><p>'+(admin?'Administration · Tu peux retirer un message en appuyant dessus.':'Appuie sur un message pour répondre, réagir ou retirer tes propres messages.')+'</p><a class="block" href="profile.html">Mon profil</a><a class="block" href="my-bookings.html">Mes inscriptions</a><a class="block" href="index.html">Retour à l’accueil</a></div>'
  }else{
   html=tab===0?'<div class="actions">'+['Tout','Non lus'].map((s,i)=>button('filter'+i,s,i===filter?'active':'')).join('')+'</div>':tab===1?'<h2>Sorties</h2>':'<h2>Alertes</h2><p class="card">Discussions non lues hors mode silencieux. Les alertes restent dans le Café.</p>'
+  if(tab===0&&!filter){
+   html+=button('terrace','<span class="avatar">'+icon('chat')+'</span>'+
+    '<div class="fill"><div class="row"><b class="cut">La terrasse</b></div>'+
+    '<span class="last" style="display:block">Discussion publique · Invités inclus</span>'+
+    '<small class="green">Rejoindre la discussion →</small></div>','thread')
+  }
   const items=rooms.map((r,i)=>{
    if((tab===0&&filter&&!r.unread)||(tab===1&&!i)||(tab===2&&!alerts.includes(r)))return ''
    const avatar='<span class="avatar">'+icon(i?'calendar':'cup')+'</span>'
@@ -52,7 +58,7 @@ function drawList(){
   }).join('')
   html+=items||'<p class="card">'+(tab===1?'Aucune sortie publiée.':'Tout est lu !')+'</p>'
  }
- $('#list').innerHTML=(tab===0&&!filter?button('terrace',icon('cup')+' La terrasse · Salon public avec les invités','block green'):'')+html
+ $('#list').innerHTML=html
 }
 function drawChat(stick=false){
  const r=room()
