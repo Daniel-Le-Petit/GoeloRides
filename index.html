@@ -4430,6 +4430,24 @@
   <link rel="stylesheet" href="css/components/brand.css?v=20261030-footer">
 <link rel="stylesheet" href="css/pages/home-album.css?v=20261106-single-album-link">
   <link rel="stylesheet" href="css/immersion.css?v=1">
+  <style>
+    .gr-hero-content a.gr-cafe-link {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: .6rem;
+      min-height: 44px;
+      padding: 0 1rem;
+      margin-bottom: 1.25rem;
+      border-radius: 999px;
+      background: var(--im-accent);
+      color: var(--im-ink);
+      font: 700 .95rem/1.3 var(--im-font);
+      text-decoration: none;
+    }
+    .gr-hero-content a.gr-cafe-link:hover { background: white; }
+    .gr-cafe-link:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+  </style>
 </head>
 <body>
 
@@ -4452,6 +4470,12 @@
       <p class="gr-hero-subtitle">
         Plusieurs niveaux de difficulté, du rythme tranquille au parcours exigeant.
       </p>
+      <a class="gr-cafe-link" href="cafe.html">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 8h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 8h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2"/>
+        </svg>
+        Café du Goëlo <span aria-hidden="true">→</span>
+      </a>
       <section class="gr-upcoming" aria-labelledby="gr-upcoming-title">
         <div class="gr-upcoming__inner">
           <header class="gr-upcoming__head">
