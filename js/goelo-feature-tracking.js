@@ -1,15 +1,26 @@
-/** Observations limitées aux fonctionnalités publiques, sans valeurs saisies ni URL privée. */
+/** Observations de navigation et de fonctionnalités, sans messages, valeurs saisies ni URL avec paramètres privés. */
 (function (global) {
   'use strict';
   var doc = global.document, page, pageId, enabled = false, fired = new Set(), targets = new Map(), observer, mutation, timer;
-  var pageNames = { 'index.html': 'home', 'sorties.html': 'sorties', 'parcours.html': 'parcours', 'groupes.html': 'groupes', 'infos-pratiques.html': 'infos', 'dans-la-roue.html': 'album' };
-  var rules = [
+  var pageNames = { 'index.html': 'home', 'sorties.html': 'sorties', 'parcours.html': 'parcours', 'groupes.html': 'groupes', 'infos-pratiques.html': 'infos', 'dans-la-roue.html': 'album', 'cafe.html': 'cafe', 'profile.html': 'profile', 'my-bookings.html': 'bookings', 'team-rider.html': 'team_rider', 'gestion-sorties.html': 'create_ride' };
+  var navigationRules = [
+    ['cafe', 'a[href="cafe.html"]'],
+    ['profile', 'a[href="profile.html"]'],
+    ['my_rides', '[data-goelo-my-rides] a, a[data-goelo-my-rides], #list a[href="my-bookings.html"], #list a[href="team-rider.html"]'],
+    ['create_ride', 'a[data-home-admin-actions], a#nav-create-sortie, a[href="gestion-sorties.html?mode=create"]'],
+    ['cafe_discussions', '#app nav [data-action="tab0"]'],
+    ['cafe_terrace', '#list [data-action="terrace"]'],
+    ['cafe_rides', '#app nav [data-action="tab1"]'],
+    ['cafe_alerts', '#app nav [data-action="tab2"]'],
+    ['cafe_me', '#app nav [data-action="tab3"]']
+  ];
+  var rules = navigationRules.concat([
     ['upcoming', '#gr-upcoming-rides .go-sc-card__title, .so-main .go-sc-card__title'],
     ['participation', '#pd-join-btn, .go-sc-btn--join'], ['polls', '.gr-poll-root h2, .gr-poll-root h3, [data-poll-multi] h2, [data-poll-multi] h3'],
     ['level', '[data-section="niveau_sortie"] .pd-acc__head'], ['gpx', '#pd-gpx-btn'], ['map', '#pd-map'],
     ['messenger', '[data-goelo-messenger-open]'], ['participants', '#pd-participants-title'],
     ['groups', '.gr-page-header h1'], ['practical', 'main h1'], ['album', '#gallery .cover, #gr-home-album [data-home-album-photo]'], ['album_to_rides', '.cta a[href="sorties.html"], #gr-home-album [data-home-album-rides]']
-  ];
+  ]);
   function identify() { return pageNames[(location.pathname.split('/').pop() || 'index.html').toLowerCase()]; }
   function client() {
     var sb = global.goeloGetSb && global.goeloGetSb();
@@ -81,7 +92,11 @@
   function click(event) {
     var el = event.target.closest('a,button');
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
-    var feature = el.closest('[data-goelo-messenger-open]') ? 'messenger' :
+    var navFeature = navigationRules.find(function (rule) {
+      var def = global.GoeloJourneyInsights && global.GoeloJourneyInsights.features.find(function (f) { return f.key === rule[0]; });
+      return def && def.pages.indexOf(page) !== -1 && el.closest(rule[1]);
+    });
+    var feature = navFeature ? navFeature[0] : el.closest('[data-goelo-messenger-open]') ? 'messenger' :
       el.closest('#pd-map, #pd-map-fit') ? 'map' : el.closest('[data-section="niveau_sortie"]') ? 'level' :
       el.closest('[data-poll-option], [data-multi-submit], [data-multi-opt]') ? 'polls' :
       el.closest('#gr-upcoming-rides, .so-main .go-sc-card') ? 'upcoming' :
@@ -116,7 +131,7 @@
       }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
       observe();
       mutation = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(observe, 150); });
-      mutation.observe(doc.body, { childList: true, subtree: true });
+      mutation.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     }
     doc.addEventListener('click', click, true);
     doc.addEventListener('visibilitychange', function () { clearTimers(); if (doc.visibilityState === 'visible') { emit('page'); observe(); if (observer) targets.forEach(function (_, el) { observer.unobserve(el); observer.observe(el); }); } });
