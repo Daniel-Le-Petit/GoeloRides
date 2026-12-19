@@ -7,6 +7,8 @@
   var _currentFilter = "all";
   var _currentRole   = "visitor";
   var _bootDone      = false;
+  var _activeUserId  = null;
+  var _sessionGeneration = 0;
 
   var URGENCE_MSGS = {
     retard:    "\u23f1 GOËLORIDES \u2014 Retard\n\nD\u00e9part retard\u00e9 de 15 min.\nMerci de patienter au Parking du Kasino.\n\n\uD83D\uDCAC Message du Ride Leader",
@@ -77,6 +79,8 @@
     var userNameEl   = document.getElementById("user-name");
     var userAvatarEl = document.getElementById("user-avatar");
     var badgeEl      = document.getElementById("role-badge");
+    var userWrap     = document.getElementById("team-rider-user");
+    if (userWrap) userWrap.style.display = "";
 
     if (userNameEl)   userNameEl.textContent   = displayName + " (" + role + ")";
     if (userAvatarEl) {
@@ -85,6 +89,7 @@
         : displayName.slice(0, 2).toUpperCase();
     }
     if (badgeEl) {
+      badgeEl.style.display = "";
       badgeEl.className = "topbar-badge go-role-badge go-role-badge--" + role;
       if (role === "admin") {
         badgeEl.textContent = "ADMIN";
@@ -93,14 +98,23 @@
       }
     }
 
-    await renderSorties();
-    if (role === "admin") renderDemands();
+    var generation = _sessionGeneration;
+    try {
+      await renderSorties();
+      if (generation === _sessionGeneration && role === "admin") renderDemands();
+    } catch (err) {
+      if (generation !== _sessionGeneration) return;
+      console.error("[team-rider] chargement des sorties :", err);
+      var list = document.getElementById("sorties-list");
+      if (list) list.textContent = "Impossible de charger les sorties. Actualise la page.";
+    }
   }
 
   /* ══════════════════════════════════════════════════════════════
      RENDER SORTIES
      ══════════════════════════════════════════════════════════════ */
   async function renderSorties() {
+    var generation = _sessionGeneration;
     var list = document.getElementById("sorties-list");
     if (!list) return;
     list.innerHTML = "<p class=\"go-sc-empty\">Chargement…</p>";
@@ -132,6 +146,7 @@
     }
 
     var result = await query;
+    if (generation !== _sessionGeneration) return;
     if (result.error) {
       console.error("[team-rider.js] renderSorties:", result.error.message);
       list.innerHTML = "<p class=\"go-sc-empty\" style=\"color:var(--red)\">Erreur : " + result.error.message + "</p>";
@@ -182,6 +197,7 @@
       await window.GoeloSignupParticipants.enrichCardsWithParticipants(cards, sb);
     }
 
+    if (generation !== _sessionGeneration) return;
     window.GoeloSortieCards.renderList(cards, list, {
       viewMode: "team-rider",
       emptyHtml: "<p class=\"go-sc-empty\">Aucune sortie pour ce filtre.</p>"
@@ -244,6 +260,7 @@
   }
 
   async function renderDemands() {
+    var generation = _sessionGeneration;
     var section = document.getElementById("demands-section");
     var list    = document.getElementById("demand-list");
     var label   = document.getElementById("demands-count-label");
@@ -258,6 +275,7 @@
       .select("*")
       .order("created_at", { ascending: false });
 
+    if (generation !== _sessionGeneration) return;
     if (result.error) {
       console.error("[team-rider.js] renderDemands:", result.error.message);
       list.innerHTML = "<p style=\"color:var(--red)\">Erreur demandes : " + result.error.message + "</p>";
@@ -371,32 +389,69 @@
     });
   }
 
-  function startWithRole(role, user) {
-    syncAuthorizedCreate(role, user, false);
+  function syncSession(state) {
+    var role = state.role;
+    var user = state.user;
+    var pending = !!state.pending;
+    var authorized = !pending && !!(user && user.id) && (role === "team_rider" || role === "admin");
+    syncAuthorizedCreate(role, user, pending);
     var gate = document.getElementById("gate-panel");
     var dash = document.getElementById("dashboard");
+    if (!gate || !dash) return;
 
-    /* CORRECTION M2 : null-checks avant accès à .style */
-    if (!gate || !dash) {
-      console.warn("[team-rider] gate-panel ou dashboard introuvable");
+    if (!authorized || _activeUserId !== user.id || _currentRole !== role) {
+      _sessionGeneration++;
+      _bootDone = false;
+      _activeUserId = null;
+      _currentRole = "visitor";
+      var demands = document.getElementById("demands-section");
+      var demandList = document.getElementById("demand-list");
+      var list = document.getElementById("sorties-list");
+      if (demands) demands.style.display = "none";
+      if (demandList) demandList.textContent = "";
+      if (list) list.textContent = "Chargement…";
+    }
+    if (authorized) {
+      _activeUserId = user.id;
+      boot(role, user);
       return;
     }
 
-    /* CORRECTION C5 : comparer avec "team_rider" (format officiel) */
-    if (role !== "team_rider" && role !== "admin") {
-      gate.style.display = "block";
-      dash.style.display = "none";
-      return;
+    gate.style.display = "block";
+    dash.style.display = "none";
+    var badge = document.getElementById("role-badge");
+    var wrapper = document.getElementById("team-rider-user");
+    var status = document.getElementById("gate-status");
+    var login = document.getElementById("gate-login");
+    var back = document.getElementById("gate-back");
+    if (badge) badge.style.display = "none";
+    if (wrapper) wrapper.style.display = "none";
+    if (status) status.textContent = pending
+      ? "Vérification de ta connexion… Si l’attente se prolonge, recharge la page."
+      : user && user.id
+        ? "Cette page est réservée aux Ride Leaders et aux administrateurs."
+        : "Connecte-toi pour accéder à tes sorties et créer une sortie si tu es Ride Leader ou administrateur.";
+    if (login) login.style.display = !pending && user && user.id ? "none" : "";
+    if (back) {
+      back.href = !pending && user && user.id ? "my-bookings.html" : "index.html";
+      back.textContent = !pending && user && user.id ? "Mes réservations" : "Retour à l’accueil";
     }
-
-    boot(role, user);
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    if (window.GoeloAuthState) {
-      var syncCreateState = function (state) { syncAuthorizedCreate(state.role, state.user, state.pending); };
-      syncCreateState(window.GoeloAuthState.getState());
-      window.GoeloAuthState.subscribe(syncCreateState);
+  function init() {
+    // Lire l’état courant ET écouter les changements : le rôle peut avoir été
+    // résolu avant ce script, arriver plus tard, ou changer après connexion.
+    var auth = window.GoeloAuthState;
+    if (auth) {
+      auth.subscribe(syncSession);
+      syncSession(auth.getState());
+    } else {
+      var readGlobals = function () {
+        syncSession({role: window.GOELO_ROLE, user: window.GOELO_USER, pending: window.GOELO_AUTH_PENDING !== false});
+      };
+      window.addEventListener("goelo:role-ready", readGlobals);
+      window.addEventListener("goelo:auth-success", readGlobals);
+      readGlobals();
     }
     document.addEventListener("click", function (e) {
       var btn = e.target.closest("[data-go-sc-cancel]");
@@ -417,37 +472,19 @@
       if (document.visibilityState === "visible" && _bootDone) renderSorties();
     });
 
-    /* Cas 1 : rôle déjà connu (auth.js plus rapide) */
-    if (window.GOELO_ROLE && window.GOELO_ROLE !== "visitor") {
-      startWithRole(window.GOELO_ROLE, window.GOELO_USER);
-      return;
-    }
+    // Un service d’authentification indisponible ne doit jamais laisser un écran vide.
+    setTimeout(function () {
+      var state = auth ? auth.getState() : {pending: window.GOELO_AUTH_PENDING !== false};
+      if (!state.pending) return;
+      var status = document.getElementById("gate-status");
+      if (status) status.textContent = "La connexion prend trop de temps. Réessaie ou recharge la page.";
+    }, 8000);
+  }
 
-    /* Cas 2 : attendre l'événement goelo:role-ready */
-    window.addEventListener("goelo:role-ready", function handler(e) {
-      window.removeEventListener("goelo:role-ready", handler);
-      startWithRole(e.detail.role, e.detail.user);
-    }, { once: true });
-
-    /* Cas 3 : mode démo via ?demo=admin ou ?demo=team_rider */
-    var demo = new URLSearchParams(location.search).get("demo");
-    if (demo === "admin" || demo === "team_rider") {
-      setTimeout(function () {
-        var dash = document.getElementById("dashboard");
-        if (!dash || !dash.style.display || dash.style.display === "none") {
-          window.GOELO_DISPLAY_NAME = demo === "admin" ? "Admin" : "Ride Leader";
-          boot(demo, {
-            email: demo + "@demo.local",
-            user_metadata: { display_name: window.GOELO_DISPLAY_NAME }
-          });
-        }
-      }, 2000);
-    }
-
-    /* CORRECTION M4 : { once: true } pour éviter les appels répétés */
-    window.addEventListener("goelo:auth-success", function (e) {
-      startWithRole(e.detail.role || window.GOELO_ROLE, window.GOELO_USER);
-    }, { once: true });
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 
 })();
