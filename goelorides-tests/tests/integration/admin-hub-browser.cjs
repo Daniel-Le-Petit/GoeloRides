@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../../..');
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());if(u.hostname!=='admin.test')return route.fulfill({body:'',contentType:'text/javascript'});
   if(u.pathname==='/js/auth.js')return route.fulfill({contentType:'text/javascript',body:`
-   window.adminCalls=[];const visitor=new URLSearchParams(location.search).has('visitor');
-   window.GoeloAuthState.setState({pending:false,role:visitor?'visitor':'admin',user:visitor?null:{id:'11111111-1111-4111-8111-111111111111'},pseudo:visitor?null:'Daniel'});
-   window.GOELO_ROLE=visitor?'visitor':'admin';window.GOELO_USER=visitor?null:{id:'11111111-1111-4111-8111-111111111111'};window.GOELO_DISPLAY_NAME='Daniel';
+   window.adminCalls=[];const params=new URLSearchParams(location.search),visitor=params.has('visitor'),role=visitor?'visitor':params.has('leader')?'team_rider':'admin';
+   window.GoeloAuthState.setState({pending:false,role,user:visitor?null:{id:'11111111-1111-4111-8111-111111111111'},pseudo:visitor?null:'Daniel'});
+   window.GOELO_ROLE=role;window.GOELO_USER=visitor?null:{id:'11111111-1111-4111-8111-111111111111'};window.GOELO_DISPLAY_NAME='Daniel';
    window.goeloGetSb=()=>({rpc:async(name,args)=>{adminCalls.push(name);
     if(name==='admin_participation_notifications_list')return {data:{ok:true,items:[],unread_count:0,device_enabled:false,service:{configured:false}}};
     if(name==='admin_home_alerts_list')return {data:[{route_id:'r1',title:'Boucle des falaises',date:'2099-04-13',departure:'09:00',group:'Groupe vert',visible:false}]};
@@ -31,10 +31,10 @@ const root=path.resolve(__dirname,'../../..');
  assert.equal(await page.locator('.admin-quicklinks a').count(),10);assert.equal(await page.locator('.admin-hub-group').count(),3);assert.equal(await page.locator('.topbar-nav').count(),0);assert.equal(await page.locator('#act-dashboard,#admin-home-alerts,#admin-participation-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);await overflow();await page.screenshot({path:'/tmp/admin-hub-mobile.png',fullPage:true});
  await page.locator('.admin-quicklinks').getByRole('link',{name:/Mes sorties/}).click();
  await page.getByRole('heading',{name:'Mes sorties',exact:true}).waitFor();
- assert.equal(await page.locator('.tr-outings-create').getAttribute('href'),'gestion-sorties.html?mode=create');
+ assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"], .tr-outings-create, [data-authorized-create-sortie]').count(),0);
  assert.equal(await page.locator('.tr-outings-tools').evaluate(el=>el.open),false);
  assert(await page.locator('#sorties-list').isVisible());
- for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});await overflow();assert((await page.locator('.tr-outings-create').boundingBox()).height>=44);}
+ for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});await overflow();assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"],.tr-outings-create,[data-authorized-create-sortie]').count(),0);}
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/admin-mes-sorties-mobile.png',fullPage:true});
  await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-hub-group').first().waitFor();
 
@@ -66,6 +66,7 @@ const root=path.resolve(__dirname,'../../..');
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Activité des utilisateurs/}).click();await page.locator('#act-member-category').waitFor();await overflow();
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Exporter et nettoyer/}).click();await page.locator('#act-export-btn').waitFor();assert.equal(await page.locator('#act-period,#act-analytics-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
  await page.getByRole('link',{name:'Dashboard',exact:true}).click();await page.locator('.admin-hub-group').first().waitFor();
+ await page.goto('http://admin.test/team-rider.html?leader=1');await page.locator('#dashboard').waitFor({state:'visible'});assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"],.tr-outings-create,[data-authorized-create-sortie]').count(),0);await overflow();
  await page.goto('about:blank');
  await page.goto('http://admin.test/admin.html#admin-participation-panel');await page.waitForURL('**/admin-participations.html');await page.locator('#admin-participation-panel').waitFor({state:'visible'});
  for(const file of ['admin.html','admin-participations.html','admin-alertes-accueil.html','admin-activite.html','admin-activite-vue.html','admin-activite-parcours.html','admin-activite-fonctionnalites.html','admin-activite-reseaux.html','admin-activite-utilisateurs.html','admin-activite-outils.html']){await page.goto('http://admin.test/'+file+'?visitor=1');assert(await page.locator('#gtr-admin-panel').isHidden());assert(await page.locator('#gtr-admin-gate').isVisible());assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);}

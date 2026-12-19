@@ -380,21 +380,11 @@
   /* ══════════════════════════════════════════════════════════════
      INIT — point d'entrée unique
      ══════════════════════════════════════════════════════════════ */
-  function syncAuthorizedCreate(role, user, pending) {
-    // Les liens de création ne sont visibles qu’après résolution du rôle réel.
-    var show = !pending && (role === "admin" || role === "team_rider") && !!(user && user.id);
-    document.querySelectorAll("[data-authorized-create-sortie]").forEach(function (link) {
-      link.hidden = !show;
-      link.style.display = show ? "" : "none";
-    });
-  }
-
   function syncSession(state) {
     var role = state.role;
     var user = state.user;
     var pending = !!state.pending;
     var authorized = !pending && !!(user && user.id) && (role === "team_rider" || role === "admin");
-    syncAuthorizedCreate(role, user, pending);
     var gate = document.getElementById("gate-panel");
     var dash = document.getElementById("dashboard");
     if (!gate || !dash) return;
@@ -430,7 +420,7 @@
       ? "Vérification de ta connexion… Si l’attente se prolonge, recharge la page."
       : user && user.id
         ? "Cette page est réservée aux Ride Leaders et aux administrateurs."
-        : "Connecte-toi pour accéder à tes sorties et créer une sortie si tu es Ride Leader ou administrateur.";
+        : "Connecte-toi pour accéder à tes sorties.";
     if (login) login.style.display = !pending && user && user.id ? "none" : "";
     if (back) {
       back.href = !pending && user && user.id ? "my-bookings.html" : "index.html";
