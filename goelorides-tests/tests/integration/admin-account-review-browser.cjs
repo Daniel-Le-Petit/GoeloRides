@@ -16,10 +16,25 @@ const root=path.resolve(__dirname,'../../..');
    for(const id of ['profile-content','bookings-content']){var el=document.getElementById(id);if(el)el.hidden=false}
   });
   const palette=await page.evaluate(()=>({body:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(document.querySelector('.ac-card')).backgroundColor,button:getComputedStyle(document.querySelector('.ac-btn:not(.ac-btn--secondary)')).backgroundColor}));
-  assert.deepEqual(palette,{body:'rgb(13, 13, 13)',card:'rgb(26, 26, 26)',button:'rgb(200, 241, 53)'});
+  // Le thème immersion surcharge le bouton #profile-save ; les autres CTA gardent la palette compte.
+  assert.deepEqual(palette,{body:'rgb(13, 13, 13)',card:'rgb(26, 26, 26)',button:file==='profile.html'?'rgb(204, 255, 49)':'rgb(200, 241, 53)'});
   for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/'+file.replace('.html','')+'-goelo.png'});
   if(file==='profile.html'){
+   assert.equal(await page.locator('.ac-account-nav').count(),0);
+   await page.evaluate(()=>{window.GOELO_ROLE='admin';window.GOELO_USER={id:'a'};window.GOELO_AUTH_PENDING=false;});
+   await page.addScriptTag({content:fs.readFileSync(path.join(root,'js/goelo-navbar.js'),'utf8')});
+   for(const role of ['admin','team_rider','user']){
+    await page.evaluate(role=>window.GoeloNavbar.syncAuth({role,user:{id:'u'},pseudo:'Test',pending:false}),role);
+    const expected=role==='user'?'my-bookings.html':'team-rider.html';
+    const menu=page.locator('#gr-mobile-drawer [data-goelo-mobile-account]');
+    assert.deepEqual(await menu.locator('a').allTextContents(),['Le Café du Goëlo','Mon profil','Mes sorties']);
+    assert.equal(await menu.getByText('Mes sorties',{exact:true}).getAttribute('href'),expected);
+    assert.equal(await page.locator('#gr-mobile-drawer .gr-mobile-drawer__links').getByText('Mes sorties',{exact:true}).count(),0);
+    assert.equal(await page.locator('[data-goelo-user-dropdown]').getByText('Mes sorties',{exact:true}).getAttribute('href'),expected);
+   }
+   await page.evaluate(()=>window.GoeloNavbar.syncAuth({role:'visitor',user:null,pending:false}));
+   assert(await page.locator('[data-goelo-mobile-account]').isHidden());
    await page.locator('#profile-email-editor').evaluate(el=>el.showModal());
    assert.equal(await page.locator('#profile-email-editor').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(26, 26, 26)');
    await page.locator('#profile-email-editor').evaluate(el=>el.close());
