@@ -10,6 +10,7 @@ function setup(options={}) {
  }
  const document={readyState:'complete',visibilityState:'visible',referrer:'https://facebook.com/path?private=secret',body:{},querySelector:selector=>selector==='#photo-viewer[open]'&&options.modal?{}:null,querySelectorAll:selector=>options.album&&selector.includes('#gallery .cover')?albumTargets:selector.includes('#pd-gpx-btn')?[target]:[],addEventListener:(key,fn)=>docListeners[key]=fn};
  const c={document,console,location:{pathname:'/parcours.html',hostname:'goelorides.onrender.com',origin:'https://goelorides.onrender.com',href:'https://goelorides.onrender.com/parcours.html?id=r1&private=secret',search:'?id=r1&private=secret'},navigator:{userAgent:options.bot?'Googlebot':'Safari iPhone'},URL,URLSearchParams,crypto:{randomUUID:()=>String(++next)},innerHeight:600,getComputedStyle:()=>({display:'block',visibility:'visible',opacity:'1'}),setTimeout:fn=>{let id=++next;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),addEventListener:(key,fn)=>listeners[key]=fn,goeloGetSb:()=>({}),IntersectionObserver:class{constructor(cb){intersection=cb}observe(){}unobserve(){}},MutationObserver:class{constructor(cb){mutation=cb}observe(){}},GoeloActivity:{EVENT_TYPES:{RIDE_INFO_OPENED:'RIDE_INFO_OPENED'},logEvent:(_,type,meta)=>{if(options.failure)throw Error('offline');events.push({type,meta});return Promise.resolve()}}};
+ if(options.cafe){c.location.pathname='/cafe.html';c.location.href='https://goelorides.onrender.com/cafe.html?sortie=private123';c.location.search='?sortie=private123';}
  if(options.album){c.location.pathname='/dans-la-roue.html';c.location.href='https://goelorides.onrender.com/dans-la-roue.html';c.location.search='';}
  c.window=c;vm.createContext(c);for(const file of ['goelo-journey-insights','goelo-feature-tracking'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),c);
  return {c,events,target,albumTargets,timers,docListeners,listeners,intersect(value=true,el=target){intersection([{target:el,isIntersecting:value}])},flush(){const callbacks=[...timers.values()];timers.clear();callbacks.forEach(fn=>fn())}};
@@ -63,4 +64,23 @@ test('albums et photos : indices distincts, métadonnées limitées et robots ex
  assert(!JSON.stringify(uses).includes('secret'));assert(!JSON.stringify(uses).includes('pseudo'));
  const robot=setup({album:true,bot:true});robot.c.GoeloFeatureTracking.recordAlbum('photo_opened',details);assert.equal(robot.events.length,0);
  const other=setup();other.c.GoeloFeatureTracking.recordAlbum('photo_opened',details);assert(!other.events.some(e=>e.meta.album_id));
+});
+
+test('nouveaux raccourcis : mesure du lien sans contenu privé, même destination quel que soit le rôle',()=>{
+ const a=setup();
+ for (const [selector,url,feature,target] of [['a[href="cafe.html"]','cafe.html','cafe','cafe'],['a[href="profile.html"]','profile.html','profile','profile'],['a[data-goelo-my-rides]','team-rider.html','my_rides','team_rider']]){
+  const link={tagName:'A',href:'https://goelorides.onrender.com/'+url,disabled:false,getAttribute:()=>null,closest:s=>s.includes(selector)?{}:null};
+  a.docListeners.click({target:{closest:()=>link}});
+  assert(a.events.some(e=>e.meta.feature===feature&&e.meta.analytics_action==='used'));
+  assert(a.events.some(e=>e.meta.target_page===target&&e.meta.analytics_action==='navigation'));
+ }
+ const cafe=setup({cafe:true});
+ for(const [action,key] of [['tab0','cafe_discussions'],['tab1','cafe_rides'],['tab2','cafe_alerts'],['tab3','cafe_me'],['terrace','cafe_terrace']]){
+  const el={tagName:'BUTTON',disabled:false,getAttribute:()=>null,closest:s=>s.includes('[data-action="'+action+'"]')?{}:null};
+  cafe.docListeners.click({target:{closest:()=>el}});
+  assert(cafe.events.some(e=>e.meta.feature===key&&e.meta.analytics_action==='used'));
+ }
+ const message={tagName:'BUTTON',disabled:false,getAttribute:()=>null,closest:()=>null};
+ const n=cafe.events.length;cafe.docListeners.click({target:{closest:()=>message}});
+ assert.equal(cafe.events.length,n);assert(!JSON.stringify(cafe.events).includes('private123'));assert(!JSON.stringify(cafe.events).includes('route_id'));
 });
