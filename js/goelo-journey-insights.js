@@ -1,8 +1,18 @@
 /** Lecture des observations, sans déduire une intention d'une absence d'action. */
 (function (global) {
   'use strict';
-  var pages = { home: 'Accueil', sorties: 'Sorties', parcours: 'Fiche sortie', groupes: 'Groupes', infos: 'Infos pratiques', album: 'Album' };
+  var pages = { home: 'Accueil', sorties: 'Sorties', parcours: 'Fiche sortie', groupes: 'Groupes', infos: 'Infos pratiques', album: 'Album', cafe: 'Café du Goëlo', profile: 'Mon profil', bookings: 'Mes sorties (inscriptions)', team_rider: 'Mes sorties (gestion)', create_ride: 'Gestion des sorties' };
+  var publicPages = ['home', 'sorties', 'parcours', 'groupes', 'infos', 'album'];
   var features = [
+    ['cafe', 'Accès au Café du Goëlo', publicPages, 'Observer si le lien du Café est découvert dans le menu.'],
+    ['profile', 'Mon profil', publicPages.concat('cafe'), 'Vérifier que le raccourci Mon profil est facilement accessible.'],
+    ['my_rides', 'Mes sorties', publicPages.concat('cafe'), 'Comparer les accès depuis le menu et l’onglet Moi du Café ; la destination dépend du rôle.'],
+    ['create_ride', 'Créer une sortie (raccourci)', ['home', 'sorties'], 'Vérifier les raccourcis autorisés ; aucun bouton de création dans Mes sorties.'],
+    ['cafe_discussions', 'Café · Discussions', ['cafe'], 'Observer l’utilisation de l’onglet Discussions.'],
+    ['cafe_terrace', 'Café · La terrasse', ['cafe'], 'Observer les ouvertures de la terrasse publique, sans lire les messages.'],
+    ['cafe_rides', 'Café · Sorties', ['cafe'], 'Observer les accès aux discussions liées aux sorties.'],
+    ['cafe_alerts', 'Café · Alertes', ['cafe'], 'Observer les ouvertures de l’onglet Alertes.'],
+    ['cafe_me', 'Café · Moi', ['cafe'], 'Observer les ouvertures de l’espace personnel du Café.'],
     ['upcoming', 'Cartes des prochaines sorties', ['home', 'sorties'], 'Mettre une prochaine sortie et son bouton Voir plus haut dans la page.'],
     ['participation', 'Bouton de participation', ['home', 'sorties', 'parcours'], 'Rendre le bouton de participation plus visible près des informations essentielles.'],
     ['polls', 'Sondages', ['home'], 'Remonter un sondage et raccourcir sa question.'],
