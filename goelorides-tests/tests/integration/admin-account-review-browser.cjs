@@ -40,6 +40,20 @@ const root=path.resolve(__dirname,'../../..');
    await page.locator('#profile-email-editor').evaluate(el=>el.close());
   }
  }
+ // Le menu d’accueil possède des styles propres : mesurer le début du texte
+ // plutôt que seulement les boîtes, pour détecter les retraits divergents.
+ await page.goto('http://review.test/index.html');
+ await page.evaluate(()=>{window.GOELO_ROLE='admin';window.GOELO_USER={id:'a'};window.GOELO_AUTH_PENDING=false;});
+ await page.addScriptTag({content:fs.readFileSync(path.join(root,'js/goelo-navbar.js'),'utf8')});
+ await page.evaluate(()=>window.GoeloNavbar.openMobileMenu());
+ for(const width of [320,390,768]){
+  await page.setViewportSize({width,height:844});
+  const positions=await page.evaluate(()=>Array.from(document.querySelectorAll('#gr-mobile-drawer .gr-mobile-drawer__links a,#gr-mobile-drawer .gr-mobile-drawer__account a,#gr-mobile-drawer .gr-mobile-drawer__logout')).map(el=>({label:el.textContent.trim(),x:el.getBoundingClientRect().left+parseFloat(getComputedStyle(el).paddingLeft)+parseFloat(getComputedStyle(el).borderLeftWidth)})));
+  assert.equal(positions.length,8);
+  assert(positions.every(p=>Math.abs(p.x-positions[0].x)<1),JSON.stringify(positions));
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>window.GoeloNavbar.closeMobileMenu());
  await page.goto('http://review.test/parcours.html?id=r1');
  await page.evaluate(()=>{
   window.GOELO_ROLE='admin';window.GOELO_USER={id:'admin-1'};window.GOELO_AUTH_PENDING=false;
