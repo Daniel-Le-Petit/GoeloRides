@@ -1230,6 +1230,15 @@ body.gr-mobile-menu-open .app-main--home {
   transition: color 0.15s;
 }
 
+/* Le panneau d’accueil a déjà sa propre marge : pas de second retrait
+   pour les liens du compte, la déconnexion et l’identité. */
+.gr-mobile-drawer__account a,
+.gr-mobile-drawer__account button,
+.gr-mobile-drawer__user,
+.gr-mobile-drawer__head {
+  padding-inline: 0;
+}
+
 .gr-mobile-drawer__links li a:hover,
 .gr-mobile-drawer__links li a:focus-visible {
   color: var(--color-accent) !important;
