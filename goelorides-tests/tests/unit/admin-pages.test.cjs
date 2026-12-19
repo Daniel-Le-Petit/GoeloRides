@@ -82,28 +82,19 @@ test('les quatre nouvelles destinations ont un retour Dashboard dans leur espace
  }
 });
 
-test('Mes sorties : le raccourci de création est réservé aux Ride Leaders et admins',()=>{
+test('Mes sorties : aucun raccourci de création, quel que soit le rôle',()=>{
  const hub=read('admin.html'),page=read('team-rider.html');
  assert(!hub.includes('<strong>Gérer les sorties</strong>'));assert(!hub.includes('<strong>＋ Créer une sortie</strong>'));
  assert.equal((hub.match(/<strong>Mes sorties<\/strong>/g)||[]).length,1);
  assert(page.includes('<h1>Mes sorties</h1>'));
- assert(page.indexOf('class="tr-outings-create"')<page.indexOf('id="sorties-list"'));
- assert.match(page,/<a class="tr-outings-create" data-authorized-create-sortie hidden style="display:none" href="gestion-sorties.html\?mode=create">/);
- assert.equal((page.match(/data-authorized-create-sortie hidden/g)||[]).length,2);
+ assert(!page.includes('tr-outings-create'));
+ assert(!page.includes('data-authorized-create-sortie'));
+ assert(!page.includes('gestion-sorties.html?mode=create'));
+ assert(!read('js/team-rider.js').includes('syncAuthorizedCreate'));
  assert(page.indexOf('class="tr-outings-tools"')>page.indexOf('id="sorties-list"'));
  assert(page.includes('id="urgence-section"'));assert(page.includes('id="demands-section"'));
 });
 
-test('Mes sorties affiche les deux raccourcis pour Ride Leader et admin authentifiés uniquement',()=>{
- const links=[{hidden:true,style:{}},{hidden:true,style:{}}];
- const source=read('js/team-rider.js').match(/  function syncAuthorizedCreate\([\s\S]*?\n  }\n/)[0];
- const sync=vm.runInNewContext(source+'\n syncAuthorizedCreate',{document:{querySelectorAll:()=>links}});
- for (const [role,user,pending,hidden] of [
-  ['visitor',null,false,true],['user',{id:'u'},false,true],['team_rider',{id:'r'},false,false],
-  ['team_rider',{id:'r'},true,true],['team_rider',null,false,true],['admin',{id:'a'},true,true],['admin',null,false,true],['admin',{id:'a'},false,false],
-  ['team_rider',{id:'r'},false,false],['visitor',null,false,true]
- ]) {sync(role,user,pending);assert(links.every(link=>link.hidden===hidden && link.style.display===(hidden?'none':'')));}
-});
 test('le raccourci d’accueil reste disponible pour Ride Leaders et admins authentifiés',()=>{
  const actions={hidden:true},group={classList:{toggle(){}}};let sync;
  const context={document:{readyState:'complete',querySelector:selector=>selector==='[data-home-admin-actions]'?actions:group},window:{GoeloAuthState:{getState:()=>({pending:true,role:'visitor',user:null}),subscribe:fn=>sync=fn},addEventListener(){}}};
@@ -134,11 +125,11 @@ test('Mes sorties : aucun écran vide, même si le rôle est déjà résolu ou a
  const b=setup(visitor);assert.equal(b.el('gate-panel').style.display,'block');
  for(const role of ['team_rider','admin']){
   const state={role,user:{id:role},pending:false};a.change(state);
-  assert.equal(a.el('dashboard').style.display,'block');assert.equal(a.el('gate-panel').style.display,'none');assert(a.links.every(link=>!link.hidden));
-  const fresh=setup(state);assert.equal(fresh.el('dashboard').style.display,'block');assert(fresh.links.every(link=>!link.hidden));
+  assert.equal(a.el('dashboard').style.display,'block');assert.equal(a.el('gate-panel').style.display,'none');
+  const fresh=setup(state);assert.equal(fresh.el('dashboard').style.display,'block');
   await Promise.resolve();
  }
- a.change({role:'user',user:{id:'cyclist'},pending:false});assert.equal(a.el('dashboard').style.display,'none');assert.equal(a.el('gate-panel').style.display,'block');assert.equal(a.el('demands-section').style.display,'none');assert(a.links.every(link=>link.hidden));
- a.change({role:'team_rider',user:{id:'rl'},pending:false});assert.equal(a.el('dashboard').style.display,'block');assert(a.links.every(link=>!link.hidden));
- a.change(visitor);assert.equal(a.el('dashboard').style.display,'none');assert(a.links.every(link=>link.hidden));
+ a.change({role:'user',user:{id:'cyclist'},pending:false});assert.equal(a.el('dashboard').style.display,'none');assert.equal(a.el('gate-panel').style.display,'block');assert.equal(a.el('demands-section').style.display,'none');
+ a.change({role:'team_rider',user:{id:'rl'},pending:false});assert.equal(a.el('dashboard').style.display,'block');
+ a.change(visitor);assert.equal(a.el('dashboard').style.display,'none');
 });
