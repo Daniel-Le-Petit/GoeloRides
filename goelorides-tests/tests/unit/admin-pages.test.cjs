@@ -82,26 +82,26 @@ test('les quatre nouvelles destinations ont un retour Dashboard dans leur espace
  }
 });
 
-test('Mes sorties : le raccourci de création est réservé aux admins',()=>{
+test('Mes sorties : le raccourci de création est réservé aux Ride Leaders et admins',()=>{
  const hub=read('admin.html'),page=read('team-rider.html');
  assert(!hub.includes('<strong>Gérer les sorties</strong>'));assert(!hub.includes('<strong>＋ Créer une sortie</strong>'));
  assert.equal((hub.match(/<strong>Mes sorties<\/strong>/g)||[]).length,1);
  assert(page.includes('<h1>Mes sorties</h1>'));
  assert(page.indexOf('class="tr-outings-create"')<page.indexOf('id="sorties-list"'));
- assert.match(page,/<a class="tr-outings-create" data-admin-create-sortie hidden style="display:none" href="gestion-sorties.html\?mode=create">/);
- assert.equal((page.match(/data-admin-create-sortie hidden/g)||[]).length,2);
+ assert.match(page,/<a class="tr-outings-create" data-authorized-create-sortie hidden style="display:none" href="gestion-sorties.html\?mode=create">/);
+ assert.equal((page.match(/data-authorized-create-sortie hidden/g)||[]).length,2);
  assert(page.indexOf('class="tr-outings-tools"')>page.indexOf('id="sorties-list"'));
  assert(page.includes('id="urgence-section"'));assert(page.includes('id="demands-section"'));
 });
 
-test('Mes sorties masque les deux raccourcis pour Ride Leader et les réaffiche uniquement pour admin authentifié',()=>{
+test('Mes sorties affiche les deux raccourcis pour Ride Leader et admin authentifiés uniquement',()=>{
  const links=[{hidden:true,style:{}},{hidden:true,style:{}}];
- const source=read('js/team-rider.js').match(/  function syncAdminCreate\([\s\S]*?\n  }\n/)[0];
- const sync=vm.runInNewContext(source+'\n syncAdminCreate',{document:{querySelectorAll:()=>links}});
+ const source=read('js/team-rider.js').match(/  function syncAuthorizedCreate\([\s\S]*?\n  }\n/)[0];
+ const sync=vm.runInNewContext(source+'\n syncAuthorizedCreate',{document:{querySelectorAll:()=>links}});
  for (const [role,user,pending,hidden] of [
-  ['visitor',null,false,true],['user',{id:'u'},false,true],['team_rider',{id:'r'},false,true],
-  ['admin',{id:'a'},true,true],['admin',null,false,true],['admin',{id:'a'},false,false],
-  ['team_rider',{id:'r'},false,true],['visitor',null,false,true]
+  ['visitor',null,false,true],['user',{id:'u'},false,true],['team_rider',{id:'r'},false,false],
+  ['team_rider',{id:'r'},true,true],['team_rider',null,false,true],['admin',{id:'a'},true,true],['admin',null,false,true],['admin',{id:'a'},false,false],
+  ['team_rider',{id:'r'},false,false],['visitor',null,false,true]
  ]) {sync(role,user,pending);assert(links.every(link=>link.hidden===hidden && link.style.display===(hidden?'none':'')));}
 });
 test('le raccourci d’accueil reste disponible pour Ride Leaders et admins authentifiés',()=>{
