@@ -1,0 +1,307 @@
+/* Immersion — surcouche visuelle. Conserver les couleurs métier des niveaux,
+   des rôles et des alertes ainsi que les états masqués et désactivés. */
+:root {
+  --im-accent: #ccff31;
+  --im-ink: #090a0b;
+  --im-panel: #16181a;
+  --im-line: #34383c;
+  --im-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --gallery-bg: var(--im-ink);
+  --gallery-surface: var(--im-panel);
+  --gallery-border: var(--im-line);
+  --gallery-accent: var(--im-accent);
+}
+
+/* En-têtes publics et outils de gestion. */
+body :is(.gr-nav, .nav, .topbar, .gallery-header) {
+  background: #0a0b0df7;
+  border-bottom-color: #ffffff21;
+}
+html body .goelo-navbar.gr-nav--hero {
+  background: linear-gradient(#07121faa, transparent);
+  border: 0;
+}
+/* brand.css impose les propriétés du logo avec !important. */
+html body :is(.goelo-navbar.gr-nav, .nav, .topbar, .bar, .gr-nav, .gr-mobile-drawer)
+:is(.gr-nav__logo, .nav__logo, .topbar-logo, .gr-mobile-drawer__logo) {
+  font-family: var(--im-font) !important;
+  font-size: clamp(1.05rem, 5vw, 1.36rem) !important;
+  letter-spacing: -.055em !important;
+}
+html body :is(.goelo-navbar.gr-nav, .nav, .topbar, .bar, .gr-nav)
+:is(.gr-nav__logo, .nav__logo, .topbar-logo) span { color: white !important; }
+
+body :is(.gr-page-header, .page-header, .admin-hub-heading) {
+  background: linear-gradient(115deg, #090a0b, #18212a);
+  color: #fff;
+  border-color: var(--im-line);
+}
+body :is(.gr-page-header h1, .page-header h1, .page-title, .gallery-header + main h1,
+          .pd-title, .gr-card__title, .info-card__title, .admin-hub-group h2) {
+  font-family: var(--im-font);
+  font-weight: 800;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: -.045em;
+  line-height: 1.09;
+  overflow-wrap: anywhere;
+}
+body :is(.gr-page-header h1, .page-header h1, .pd-hero .pd-title) {
+  font-size: clamp(1.85rem, 6vw, 3.2rem);
+  color: white;
+}
+body :is(.gr-page-header p, .page-header .page-sub) { color: #cbd2d9; }
+body :is(.ac-title-dot, .gr-page-header .ac-kicker, .page-header__eyebrow,
+         .gr-nav__links a[aria-current="page"], .gallery-header + main .eyebrow) {
+  color: var(--im-accent);
+}
+
+/* Une photo de hauteur stable, même si les sondages ou les sorties changent. */
+.app-main--home .gr-hero-bg {
+  background: var(--im-ink) url("../assets/hero-soleil-levant.jpg") center 38% / cover no-repeat;
+  height: clamp(620px, 96svh, 1100px);
+}
+.app-main--home .gr-hero-bg::after {
+  background: linear-gradient(90deg, #030508e0, #03050866 48%, transparent 85%),
+              linear-gradient(transparent 45%, var(--im-ink) 100%);
+}
+body .app-shell:has(.app-main--home) { background: var(--im-ink); }
+.app-main--home .gr-hero-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  padding: clamp(8rem, 22svh, 18rem) 2.5rem 2rem;
+  margin-left: max(0px, (100vw - 1500px) / 2);
+}
+.app-main--home .gr-hero-headline {
+  font: 800 clamp(2.6rem, 4.7vw, 4.6rem)/1.01 var(--im-font);
+  letter-spacing: -.062em;
+  text-transform: none;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px #0006;
+}
+.app-main--home .gr-hero-headline-accent { color: inherit; }
+.app-main--home .gr-hero-subtitle {
+  font: 500 1rem/1.45 var(--im-font);
+  color: #f4f6f7;
+  max-width: 32rem;
+  margin-bottom: 1.35rem;
+}
+.app-main--home :is(.gr-upcoming__title, .gr-home-album__heading) {
+  font: 750 1.15rem/1.2 var(--im-font);
+  letter-spacing: -.03em;
+  text-transform: none;
+  color: white;
+}
+.app-main--home .gr-upcoming__title::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: .66rem;
+  height: .66rem;
+  margin-right: .25rem;
+  border-radius: 50%;
+  background: var(--im-accent);
+}
+.app-main--home .gr-upcoming__sub { color: #d3d9df; }
+.app-main--home .gr-upcoming__nav-btn { min-width: 40px; min-height: 40px; }
+
+/* Les fiches gardent leur calendrier, météo, participants et actions d'origine. */
+body :is(.gr-card, .info-card, .pd-section, .pd-hero, .go-sc-card, .gr-home-album, .gallery-header + main .card) {
+  border-radius: 1.25rem;
+}
+body :is(.pd-section, .info-card, .so-aside) {
+  background-color: var(--im-panel);
+  border-color: var(--im-line);
+}
+body .go-sc-card .go-sc-card__shade {
+  background: linear-gradient(155deg,#05090cd9,#070a0d99 47%,#08090bf5);
+}
+body .go-sc-card .go-sc-card__title {
+  font: 800 clamp(1.32rem, 4.9vw, 1.72rem)/1.09 var(--im-font);
+  letter-spacing: -.045em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  color: #fff;
+}
+body .go-sc-card .go-sc-card__top { flex-wrap: wrap; }
+body .go-sc-card .go-sc-card__inner { min-width: 0; }
+body .go-sc-card .go-sc-card__title { max-width: 100%; }
+body .go-sc-card .go-sc-card__top-actions .go-sc-btn { min-height: 40px; }
+@media (min-width: 769px) {
+  .gr-upcoming .go-sc-card .go-sc-card__top { display: contents; }
+  .gr-upcoming .go-sc-card .go-sc-card__top-left { flex: 0 1 auto; }
+  .gr-upcoming .go-sc-card .go-sc-card__top-actions { order: 2; }
+  .gr-upcoming .go-sc-card .go-sc-card__join-note { order: 1; }
+  .gr-upcoming .go-sc-card .go-sc-btn--join { flex: 2 1 auto; }
+}
+body .go-sc-card .go-sc-card__top-left { flex-basis: 9.5rem; }
+body .go-sc-card .go-sc-card__top-actions { flex-wrap: wrap; max-width: 100%; }
+body .go-sc-card .go-sc-stat__num { color: white; }
+body :is(.so-chip, .ar-filter, .pd-gpx__btn, .ac-btn, .ac-gate__btn, .go-sc-btn,
+          .gr-nav__connect, .gate-btn, .pd-join__btn, .gallery-header + main .button) {
+  border-radius: 999px;
+  font-family: var(--im-font);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  text-transform: none;
+}
+body :is(.so-chip.is-active, .ar-filter.is-active, .ac-gate__btn, #profile-save,
+          .ac-booking--next .ac-booking__link, .pd-join__btn:not(.is-registered),
+          .gr-nav__connect, .gallery-header + main .button, .go-sc-btn--join):not(:disabled):not(.is-locked) {
+  color: var(--im-ink);
+  background: var(--im-accent);
+  border-color: var(--im-accent);
+}
+body .pd-hero .pd-join__btn { min-height: 52px; font-size: 1.15rem; }
+body .ac-main :is(.ac-card, .ac-gate, .ac-booking, .ac-empty) {
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 26px #1025330b;
+}
+/* Priorité sur home-buttons.css, sans modifier les boutons d'annulation. */
+#gr-upcoming-rides .go-sc-btn,
+.app-main--home .gr-hero-ctas .gr-btn { border-radius: 99px !important; }
+#gr-upcoming-rides .go-sc-btn--join:not(:disabled):not(.is-locked),
+.app-main--home .gr-hero-ctas .gr-btn[href="sorties.html"] {
+  color: var(--im-ink) !important;
+  background: var(--im-accent) !important;
+  border-color: var(--im-accent) !important;
+}
+#gr-upcoming-rides .go-sc-btn--voir {
+  background: #14171bda !important;
+  border-color: #ffffff70 !important;
+}
+@media (max-width: 768px) {
+  .app-main--home .gr-hero-bg {
+    height: max(630px, 100svh);
+    background-image: url("../assets/immersion-2027.webp");
+    background-position: center 45%;
+  }
+  .app-main--home .gr-hero-bg::after {
+    background: linear-gradient(#03101d42,transparent 24%,#05070a26 26%,#05070aca 49%,var(--im-ink) 83%);
+  }
+  .app-main--home .gr-hero-content {
+    padding: clamp(180px, 36svh, 440px) 5vw 1.5rem;
+    max-width: 100%;
+  }
+  .app-main--home .gr-hero-headline {
+    font-size: clamp(1.75rem, 7.5vw, 3.5rem);
+    line-height: 1.04;
+    text-shadow: 0 2px 10px #0009;
+  }
+  .app-main--home .gr-hero-subtitle { font-size: .94rem; }
+  .app-main--home .gr-upcoming__track { margin: 0; padding-inline: 0; }
+  .app-main--home .gr-upcoming__track .go-sc-list > li {
+    flex-basis: min(86vw, 25rem);
+    width: min(86vw, 25rem);
+  }
+  :is(.gr-upcoming, .so-main) .go-sc-card .go-sc-card__top { display: contents; }
+  :is(.gr-upcoming, .so-main) .go-sc-card .go-sc-card__top-left {
+    flex: 0 1 auto;
+    flex-direction: row;
+    align-items: center;
+  }
+  .go-sc-card .go-sc-card__cal .go-cal:not(.go-cal--empty) {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    width: auto;
+    /* Neutralise le fond sombre prioritaire de home.css. */
+    background: var(--im-accent) !important;
+    padding: .4rem;
+    gap: .25rem;
+  }
+  .go-sc-card .go-cal .go-cal__body {
+    flex-direction: row-reverse;
+    padding: 0;
+    gap: .25rem;
+    background: transparent !important;
+  }
+  .go-sc-card .go-cal :is(.go-cal__wd, .go-cal__day, .go-cal__head) {
+    color: var(--im-ink);
+    font: 800 .72rem/1.3 var(--im-font);
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  .go-sc-card .go-sc-card__inner { min-height: auto; }
+  .go-sc-card .go-sc-card__cal { flex-shrink: 0; }
+  .go-sc-card .go-sc-card__top-actions .go-sc-btn { font-size: .88rem; }
+  @media (min-width: 375px) {
+    .go-sc-card .go-sc-card__stats { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .45rem .15rem; }
+    .go-sc-card .go-sc-stat { padding: .1rem .25rem; }
+    .go-sc-card .go-sc-stat__val { white-space: normal; overflow-wrap: anywhere; }
+  }
+  :is(.gr-upcoming, .so-main) .go-sc-card .go-sc-card__top-actions {
+    order: 2;
+    gap: .55rem;
+    margin-top: .25rem;
+  }
+  :is(.gr-upcoming, .so-main) .go-sc-card .go-sc-card__join-note { order: 1; }
+  :is(.gr-upcoming, .so-main) .go-sc-card__top-actions .go-sc-btn {
+    flex: 1 1 auto;
+    min-height: 46px;
+  }
+  :is(.gr-upcoming, .so-main) .go-sc-card__top-actions .go-sc-btn--join { flex-grow: 3; }
+  html body nav.goelo-mobile-tabbar[class] {
+    background: #090a0bf7;
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    border-color: #ffffff24;
+    backdrop-filter: blur(15px);
+  }
+  html body nav.goelo-mobile-tabbar[class] a {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 3px;
+    padding: 2px 0;
+    min-height: 52px;
+    font: 600 clamp(.66rem, 2.95vw, .8rem)/1.2 var(--im-font);
+    letter-spacing: -.015em;
+    text-transform: none;
+    color: #fff;
+    text-decoration: none;
+  }
+  .goelo-mobile-tabbar a[href$=".html"]::before {
+    content: "";
+    display: block;
+    width: 19px;
+    height: 19px;
+    background: currentColor;
+    -webkit-mask: var(--im-icon) center / contain no-repeat;
+    mask: var(--im-icon) center / contain no-repeat;
+  }
+  .goelo-mobile-tabbar a[href="index.html"] {
+    --im-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'><path d='M3 10 12 3 21 10V21H15V14H9V21H3Z'/></svg>");
+  }
+  .goelo-mobile-tabbar a[href="sorties.html"] {
+    --im-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'><path d='M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21'/></svg>");
+  }
+  .goelo-mobile-tabbar a[href="groupes.html"] {
+    --im-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'><path d='M4 8a4 4 0 1 1 8 0a4 4 0 1 1-8 0M1 21v-2q0-5 7-5t7 5v2M16 4q6 4 0 8M18 15q5 1 5 6'/></svg>");
+  }
+  .goelo-mobile-tabbar a[href="infos-pratiques.html"] {
+    --im-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'><path d='M2 12a10 10 0 1 1 20 0a10 10 0 1 1-20 0M12 11V17M12 7v.5'/></svg>");
+  }
+  .goelo-mobile-tabbar a[href="dans-la-roue.html"] {
+    --im-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'><path d='M2 4H22V20H2ZM2 17 9 10 14 15 17 12 22 17M16 8h1'/></svg>");
+  }
+  html body nav.goelo-mobile-tabbar[class] a[aria-current="page"] {
+    background: transparent;
+    color: var(--im-accent);
+    box-shadow: inset 0 2px var(--im-accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-main--home .gr-hero-content, .gr-upcoming, .go-sc-list li .go-sc-card { animation: none !important; }
+  .gr-upcoming__track { scroll-behavior: auto; }
+}
+body :is(.gr-hero, .go-sc-card, .pd-hero, .goelo-mobile-tabbar, .gr-nav) :focus-visible {
+  outline: 3px solid var(--im-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px #090a0b;
+}
