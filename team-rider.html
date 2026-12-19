@@ -19,21 +19,21 @@
 <!-- TOPBAR -->
 <header class="topbar">
   <a href="index.html" class="topbar-logo">GOËLO<span>RIDES</span></a>
-  <div class="topbar-badge go-role-badge go-role-badge--team_rider" id="role-badge">RIDE LEADER</div>
+  <div class="topbar-badge go-role-badge" id="role-badge" style="display:none"></div>
   <div class="topbar-spacer"></div>
-  <div class="topbar-user">
-    <div class="av" id="user-avatar">TR</div>
-    <span id="user-name">—</span>
+  <div class="topbar-user" id="team-rider-user" style="display:none">
+    <div class="av" id="user-avatar"></div>
+    <span id="user-name"></span>
   </div>
 </header>
 
 <!-- GATE : visible par défaut, masqué par team-rider.js si rôle OK -->
-<div id="gate-panel" style="display:none">
+<div id="gate-panel">
   <div class="gate">
-    <h2>Accès Membres GoëloRides requis</h2>
-    <p>Cette page est réservée aux Ride Leaders et aux Admins GoëloRides.<br>
-       Connecte-toi pour accéder au tableau de bord.</p>
-    <button class="gate-btn" data-goelo-auth-trigger>🔒 Se connecter</button>
+    <h2>Mes sorties</h2>
+    <p id="gate-status" role="status" aria-live="polite">Vérification de ta connexion… Si l’attente se prolonge, recharge la page.</p>
+    <button class="gate-btn" id="gate-login" data-goelo-auth-trigger>🔒 Se connecter</button>
+    <p style="margin-top:1rem;margin-bottom:0"><a href="team-rider.html">Actualiser</a> · <a id="gate-back" href="index.html">Retour à l’accueil</a></p>
   </div>
 </div>
 
@@ -126,7 +126,7 @@
 <script src="js/signup-participants.js"></script>
 <script src="js/goelo-sortie-dates.js"></script>
 <script src="js/sortie-cards.js?v=20261031-single-editor"></script>
-<script src="js/team-rider.js"></script>
+<script src="js/team-rider.js?v=20261219-session"></script>
 <!-- CORRECTION m3 : chemin corrigé pour goelo-swipe-nav.js -->
 <script src="goelo-swipe-nav.js" defer></script>
 
