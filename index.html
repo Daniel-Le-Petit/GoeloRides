@@ -4431,24 +4431,47 @@
 <link rel="stylesheet" href="css/pages/home-album.css?v=20261106-single-album-link">
   <link rel="stylesheet" href="css/immersion.css?v=1">
   <style>
-    .gr-hero-content a.gr-cafe-link {
+    .gr-hero-content a.gr-cafe-link { align-self: flex-start; margin-bottom: 1.25rem; }
+    .app-main--home .gr-hero-content :is(a.gr-cafe-link, #gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery) {
       display: inline-flex;
       align-items: center;
-      align-self: flex-start;
+      justify-content: center;
       gap: .6rem;
       min-height: 44px;
       padding: 0 1rem;
-      margin-bottom: 1.25rem;
-      border-radius: 999px;
-      background: var(--im-accent);
+      border: none !important;
+      border-radius: 999px !important;
+      background: var(--im-accent) !important;
       color: #10160e !important;
       -webkit-text-fill-color: currentColor;
-      font: 600 1.06rem/1.2 "Outfit", var(--im-font);
+      font: 600 1.06rem/1.2 "Outfit", var(--im-font) !important;
       letter-spacing: -.025em;
       text-decoration: none;
     }
-    .gr-hero-content a.gr-cafe-link:hover { background: white; }
-    .gr-cafe-link:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .app-main--home .gr-hero-content :is(a.gr-cafe-link, #gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery):hover { background: white !important; }
+    .app-main--home .gr-hero-content :is(a.gr-cafe-link, #gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery):focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    #gr-upcoming-rides a.go-sc-btn--voir {
+      --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'/%3E%3C/svg%3E");
+      padding-inline: .5rem;
+    }
+    #gr-home-album a.gr-home-album__gallery {
+      --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 5-6 4 5M10 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z'/%3E%3C/svg%3E");
+    }
+    :is(#gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery)::before,
+    :is(#gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery)::after {
+      content: "";
+      flex: none;
+      width: 21px;
+      height: 21px;
+      background: currentColor;
+      -webkit-mask: var(--home-icon) center / contain no-repeat;
+      mask: var(--home-icon) center / contain no-repeat;
+    }
+    :is(#gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery)::after {
+      --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18m-7-7 7 7-7 7'/%3E%3C/svg%3E");
+      width: 17px;
+      height: 17px;
+    }
     @media screen and (min-width: 1024px) {
       .app-main--home .gr-hero-content {
         max-width: 100rem;
