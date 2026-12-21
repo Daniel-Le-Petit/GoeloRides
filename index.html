@@ -4450,6 +4450,18 @@
     }
     .app-main--home .gr-hero-content :is(a.gr-cafe-link, #gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery):hover { background: white !important; }
     .app-main--home .gr-hero-content :is(a.gr-cafe-link, #gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery):focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .app-main--home .gr-hero-content :is(#gr-upcoming-rides a.go-sc-btn--voir, #gr-home-album a.gr-home-album__gallery) {
+      box-sizing: border-box;
+      width: 8rem;
+      flex: 0 0 8rem;
+      padding-inline: .25rem;
+      gap: .18rem;
+      font-size: .875rem !important;
+      white-space: nowrap;
+    }
+    @media (max-width: 359px) {
+      .app-main--home #gr-upcoming-rides .go-sc-btn--join { padding-inline: .35rem; }
+    }
     #gr-upcoming-rides a.go-sc-btn--voir {
       --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'/%3E%3C/svg%3E");
       padding-inline: .5rem;
