@@ -34,34 +34,57 @@ p{font-size:13px;margin-top:9px}
 #place:disabled{background:#092438}
 @media(max-height:700px){#tip{font-size:11px}#place{padding:5px 10px}#intro small{display:none}}
 @media(max-height:500px){#tip{display:none}.running footer{display:none}}
+#turbo{position:absolute;bottom:13%;right:5%;background:#76f6fa;color:#072535;border:2px solid white;box-shadow:0 3px 8px #0006}
+#turbo:disabled{background:#18354c;color:white;border-color:#789}
+#combo{font-size:14px}
+#score{font-size:25px}
+@media(max-height:700px){#place:disabled{top:22%}section{top:11%}#turbo{bottom:11%}}
+@media(max-height:500px){#place:disabled{display:none}section{top:17%}#turbo{bottom:5%}}
+#slope{display:none}
+.running #slope{display:block;position:absolute;top:31%;right:4%;padding:6px 10px;border-radius:20px;background:#082333e3;font-weight:bold;font-size:13px}
+.running #place{top:22%}
+@media(max-height:600px){.running #place{display:none}.running #slope{top:33%}}
 </style>
 <main id="game">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
 <header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
-<section><div id="intro"><small>Course sans fin · Bretagne</small><h1>SPRINT<br><em>DU GOËLO</em></h1></div><div id="score"></div><div id="combo"></div></section>
+<section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT<br><em>DU GOËLO</em></h1></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="go">Prendre le départ →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
+<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="go">Prendre le départ →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
-let W,H,y,horizon,mode='ready',distance=0,speed=0,pace=0,lane=0,target=0,effect=0,objects=[],next=0,record=0,last=0,clock=0,blocked=0
+let W,H,y,horizon,mode='ready',distance=0,speed=0,pace=0,lane=0,target=0,effect=0,objects=[],next=0,last=0,clock=0,blocked=0
 const lime='#d8ff3f',ink='#092438',white='#fff9db'
 const levels=[
- {base:20,max:32,gap:19,key:'goelo-slalom-easy'},
- {base:28,max:42,gap:15,key:'goelo-slalom-v1'},
- {base:36,max:52,gap:13,key:'goelo-slalom-expert'}
+ {base:26,max:44,gap:23,mult:1},
+ {base:34,max:56,gap:20,mult:2},
+ {base:44,max:68,gap:18,mult:3}
 ]
-let level
-function best(){$('#best').textContent='★ '+record+' m'}
+const storageKey='goelo-stages-v1'
+let data={selected:1,races:{}},level,progress
+try{
+ const old=JSON.parse(localStorage.getItem(storageKey))
+ if(old?.races&&levels[old.selected])data=old
+}catch{}
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(data))}
+ catch{$('#best').title='Progression disponible pour cette session uniquement'}
+}
+function best(){$('#best').textContent='★ '+progress.points+' pts'}
 function selectLevel(i){
- level=levels[i]
- record=0
- try{record=Number(localStorage.getItem(level.key))||0}catch{}
- best()
+ level=levels[i];data.selected=i
+ progress=data.races[i]??={stage:1,points:0,bank:1}
+ mode='ready';distance=lane=target=effect=0
+ intro.hidden=false;$('#place').disabled=false
+ $('#score').textContent=$('#combo').textContent=''
+ go.textContent='Étape '+progress.stage+' · Départ →'
+ tip.textContent='★ '+level.mult*50+' pts par étoile · '+progress.bank+' turbo'+(progress.bank>1?'s':'')+' · '+level.max+' km/h'
+ best();save()
  document.querySelectorAll('#levels button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
 }
 document.querySelectorAll('#levels button').forEach((el,i)=>el.onclick=()=>selectLevel(i))
-selectLevel(1)
+selectLevel(data.selected)
 $('#place').onclick=()=>{startPlace=(startPlace+1)%places.length}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
@@ -165,7 +188,21 @@ let gesture=null
 // Each lane is projected from the same road coordinates used for contact.
 function scaleAt(m){return 14/(14+m)}
 function X(l,p){return W*(.5+l*.267*p)}
-function Y(p){return H*.49+(y-H*.49)*p}
+function grade(m){
+ if(!lengthM||mode==='ready')return 0
+ const f=m/lengthM
+ const hill=5+level.mult+Math.min(3,Math.floor((progress.stage-1)/2))
+ if(f>.18&&f<.41)return hill
+ if(f>.43&&f<.68)return -hill
+ if(f>.73&&f<.84)return hill-2
+ if(f>.84&&f<.94)return 2-hill
+ return 0
+}
+function terrain(g){return g>0?1-g*.047:1-g*.035}
+function Y(p){
+ const top=H*(.49-grade(distance)*.005)
+ return top+(y-top)*p
+}
 function strip(l,r,a,b,color){
  path(color,0,X(l,a),Y(a),X(r,a),Y(a),X(r,b),Y(b),X(l,b),Y(b))
 }
@@ -186,18 +223,18 @@ function road(){
   }
  }
 }
-function bike(){
+function bike(rival){
  c.save()
- c.translate(X(lane,1),y)
+ if(!rival)c.translate(X(lane,1),y)
  const k=Math.min(W/410,H/800,1.12)
  c.scale(k,k)
  c.lineCap=c.lineJoin='round'
  const pedal=Math.sin(distance*1.25)
  c.fillStyle='#06132088';c.beginPath();c.ellipse(0,0,31,7,0,0,7);c.fill()
- if(effect>0){
+ if(!rival&&effect>0){
   for(const s of [-1,1])path('#69ffff',4,s*8,-10,s*19,28,s*27,44)
  }
- c.rotate((target-lane)*.22)
+ if(!rival)c.rotate((target-lane)*.22)
  path(ink,12,0,-46,0,-4);path('#728292',3,0,-44,0,-5)
  path(lime,4,-9,-44,0,-12,9,-44)
  path(ink,6,-27,-65,27,-65)
@@ -209,10 +246,10 @@ function bike(){
   path('#ffc18b',8,s*17,-82,s*30,-68,s*24,-65)
  }
  path(ink,0,-18,-65,18,-65,17,-49,-17,-49)
- path('#ff4b32',0,-24,-86,-12,-94,12,-94,24,-86,16,-59,-16,-59)
+ path(rival?.color||'#ff4b32',0,-24,-86,-12,-94,12,-94,24,-86,16,-59,-16,-59)
  rect(-17,-72,34,6,white);rect(-9,-85,18,10,ink)
  path(white,2,-3,-82,3,-82,-1,-77)
- dot(0,-95,13,ink);dot(0,-101,14,lime)
+ dot(0,-95,13,ink);dot(0,-101,14,rival?.color||lime)
  for(const x of [-7,0,7])path(ink,3,x,-110,x,-102)
  rect(-5,-46,10,5,'#ff3e30')
  c.restore()
@@ -222,7 +259,15 @@ function item(o){
  c.save();c.translate(X(o.l,p),Y(p));c.scale(k,k)
  c.lineJoin=c.lineCap='round'
  rect(-24,-5,48,8,'#09182888')
- if(o.type==='cone'){
+ if(o.type==='star'){
+  dot(0,-20,24,'#ed8f0b');dot(0,-21,21,'#ffdb34')
+  const pts=[]
+  for(let i=0;i<10;i++){
+   const r=i%2?8:18
+   pts.push(Math.sin(i*Math.PI/5)*r,-21-Math.cos(i*Math.PI/5)*r)
+  }
+  path('#8e4800',0,...pts)
+ }else if(o.type==='cone'){
   path('#ff5328',0,-17,0,-4,-45,4,-45,17,0)
   path(white,0,-13,-13,-9,-25,9,-25,13,-13)
   rect(-22,-6,44,7,'#ff7945')
@@ -240,15 +285,36 @@ function item(o){
  }
  c.restore()
 }
+const turbo=$('#turbo')
+let riders=[],lengthM=0,bonus=0,stock=0,notice='',timer=0
+function rank(){return 1+riders.filter(r=>r.m>distance).length}
+function flash(msg){notice=msg;timer=1.1}
+function activate(){
+ if(mode!=='run'||effect>0||!stock)return
+ stock--;effect=3
+ // Spend pickups first. Only the remaining earned reserve survives a reload.
+ progress.bank=Math.min(stock,progress.bank)
+ save()
+ flash('Turbo · dépassement libre')
+}
+turbo.onclick=activate
 function play(){
  if(performance.now()<blocked)return
  if(mode!=='paused'){
-  distance=lane=target=effect=0
+  distance=lane=target=effect=bonus=timer=0
   speed=pace=level.base
-  objects=[{m:22,l:-1,type:'boost'},{m:22,l:1,type:'banana'},{m:22+level.gap,l:0,type:'cone'}]
-  next=22+2*level.gap
+  lengthM=350+Math.min(progress.stage-1,12)*50
+  stock=progress.bank
+  const offset=Math.floor(Math.random()*3)
+  riders=Array.from({length:7},(_,i)=>({
+   m:7+i*5,l:(i+offset)%3-1,
+   kmh:level.max*(.57+i*.034+level.mult*.028+Math.min(.075,(progress.stage-1)*.008)),
+   color:['#33c4ef','#ac76ff','#ffbf27','#17bd88','#f76fb2','#388aff','#fff3bf'][i]
+  }))
+  objects=[{m:22,l:-1,type:'boost'},{m:22,l:1,type:'star'}]
+  next=22+level.gap
  }
- mode='run';pause.hidden=false;intro.hidden=go.hidden=true
+ mode='run';pause.hidden=turbo.hidden=false;intro.hidden=go.hidden=true
  $('#place').disabled=true;$('#levels').hidden=true
  $('#game').classList.add('running')
  tip.textContent=directions
@@ -259,12 +325,20 @@ function stop(end){
  mode=end?'over':'paused'
  $('#game').classList.remove('running')
  $('#levels').hidden=!end
- go.hidden=false;pause.hidden=true
- go.textContent=end?'Rejouer ↻':'Reprendre →'
- tip.textContent=end?'Évite les cônes · Banane = frein · Chevrons = turbo':'Course en pause'
- const won=end&&Math.floor(distance)>record
- if(won){record=Math.floor(distance);best();try{localStorage.setItem(level.key,record)}catch{}}
- $('#combo').textContent=end?(won?'Nouveau record !':'Cône touché !'):'Pause'
+ go.hidden=false;pause.hidden=turbo.hidden=true
+ go.textContent=end?'Étape suivante →':'Reprendre →'
+ tip.textContent=end?'':'Course en pause'
+ $('#combo').textContent='Pause'
+ if(end){
+  const pos=rank(),prize=[500,350,250,180,120,80,40,20][pos-1]*level.mult
+  const reward=Math.max(0,4-pos)
+  $('#score').textContent='Étape '+progress.stage+' · '+pos+'/8'
+  $('#combo').textContent='+'+prize+' pts de place · +'+bonus+' pts de bonus'
+  tip.textContent='+'+reward+' turbo'+(reward>1?'s':'')+' · Réserve : '+(stock+reward)
+  progress.points+=prize+bonus
+  progress.stage++;progress.bank=stock+reward
+  save();best()
+ }
  blocked=performance.now()+250
 }
 pause.onclick=()=>stop(false);go.onclick=play
@@ -287,6 +361,7 @@ game.onpointermove=game.onpointerup=e=>{
 }
 game.onpointercancel=()=>gesture=null
 onkeydown=e=>{
+ if(e.code==='Space'&&mode==='run'){e.preventDefault();if(!e.repeat)activate();return}
  if(e.code==='Escape')stop(false)
  const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code]
  if(move){e.preventDefault();if(!e.repeat)steer(...move)}
@@ -296,29 +371,69 @@ document.onvisibilitychange=()=>{if(document.hidden)stop(false)}
 function step(dt){
  lane+=Math.sign(target-lane)*Math.min(Math.abs(target-lane),dt*5)
  effect=Math.sign(effect)*Math.max(0,Math.abs(effect)-dt)
- const desired=pace*(effect>0?1.45:effect<0 ? .45 : 1)
+ timer-=dt
+ const slope=grade(distance)
+ const desired=effect>0?level.max*1.5:pace*terrain(slope)*(effect<0 ? .45 : 1)
  speed+=(desired-speed)*Math.min(1,dt*6)
- const dx=speed*dt/3.6
- distance+=dx
- if(distance>=next-55){
+ let blockedByRider=false
+ for(const r of riders){
+  const gap=r.m-distance
+  const rivalSpeed=r.kmh*terrain(grade(r.m))
+  r.m+=rivalSpeed*dt/3.6
+  if(effect<=0&&Math.abs(r.l-lane)<.55&&gap>0&&gap<3&&speed>rivalSpeed){
+   speed=rivalSpeed;blockedByRider=true
+  }
+ }
+ distance=Math.min(lengthM,distance+speed*dt/3.6)
+ if(next<lengthM-5&&distance>=next-60){
   const l=Math.floor(Math.random()*3)-1
-  objects.push({m:next,l,type:Math.random()<.75?'cone':'banana'})
-  if(Math.random()<.65)objects.push({m:next,l:(l+2+Math.floor(Math.random()*2))%3-1,type:Math.random()<.6?'boost':'banana'})
+  objects.push({m:next,l,type:Math.random()<.5?'cone':'banana'})
+  objects.push({m:next,l:(l+2+Math.floor(Math.random()*2))%3-1,type:Math.random()<.2?'boost':'star'})
   next+=level.gap*(1+Math.random()*.32)
  }
  for(const o of objects){
   if(o.hit||o.m>distance)continue
   o.hit=true
   if(Math.abs(o.l-lane)>.48)continue
-  if(o.type==='cone'){stop(true);break}
-  effect=o.type==='boost'?3:-2.5
+  if(o.type==='star'||o.type==='boost'){
+   if(effect<=0&&riders.some(r=>r.l===o.l&&r.m>distance&&r.m-distance<3)){
+    flash('Bonus bloqué par un rival');continue
+   }
+   if(o.type==='boost'){stock++;flash('+1 turbo')}
+   else{bonus+=50*level.mult;flash('★ +'+50*level.mult+' pts')}
+  }else if(effect<=0){
+   effect=o.type==='cone'?-3:-2
+   flash(o.type==='cone'?'Cône · freinage':'Banane · glissade')
+  }
  }
  objects=objects.filter(o=>!o.hit)
- $('#score').textContent=Math.floor(distance)+' m'
- if(mode==='run'){
-  $('#combo').textContent=Math.round(speed)+' km/h'+(effect>0?' · Turbo !':effect<0?' · Glissade !':'')
-  const danger=objects.some(o=>o.type==='cone'&&o.l===target&&o.m-distance<Math.max(9,speed*.4))
-  tip.textContent=danger?'⚠ Cône devant toi ! Change de voie':distance<45?'← → Tourner · ↑ Accélérer · ↓ Freiner':'Évite les cônes et les bananes · Vise les chevrons bleus'
+ $('#score').textContent=rank()+'/8 · '+Math.ceil(lengthM-distance)+' m'
+ $('#combo').textContent=Math.round(speed)+' km/h · +'+bonus+' pts · Étape '+progress.stage
+ $('#slope').textContent=slope>0?'↗ Montée +'+slope+' %':slope<0?'↘ Descente '+slope+' %':'→ Plat'
+ turbo.textContent=effect>0?'⚡ '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
+ turbo.disabled=effect>0||!stock
+ tip.textContent=timer>0?notice:blockedByRider?'Change de voie ou utilise un turbo !':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
+ if(distance>=lengthM)stop(true)
+}
+function drawRace(){
+ const finish=lengthM-distance
+ if(finish<70){
+  for(let i=0;i<18;i++)for(let j=0;j<2;j++)
+   strip(-1.5+i/6,-1.5+(i+1)/6,scaleAt(finish+j*.8),scaleAt(finish+j*.8+.8),(i+j)%2?white:ink)
+ }
+ const scene=[...objects,...riders].filter(o=>o.m-distance<70&&o.m-distance>-5).sort((a,b)=>b.m-a.m)
+ for(const o of scene){
+  const m=o.m-distance
+  if(o.type)item({...o,m})
+  else{
+   const p=scaleAt(m)
+   c.save()
+   c.translate(X(o.l,p),Y(p))
+   c.scale(p*.85,p*.85)
+   if(Math.abs(lane-o.l)<.55&&m<4)c.globalAlpha=.48
+   bike(o)
+   c.restore()
+  }
  }
 }
 function frame(now){
@@ -327,8 +442,8 @@ function frame(now){
  while(mode==='run'&&dt>0){step(Math.min(dt,.012));dt-=.012}
  world();road()
  if(mode==='ready'){
-  item({m:6,l:-1,type:'boost'});item({m:6,l:1,type:'banana'})
- }else for(let i=objects.length-1;i>=0;i--)item({...objects[i],m:objects[i].m-distance})
+  item({m:6,l:-1,type:'boost'});item({m:6,l:1,type:'star'})
+ }else drawRace()
  bike()
  requestAnimationFrame(frame)
 }
