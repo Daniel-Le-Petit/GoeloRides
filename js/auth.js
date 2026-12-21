@@ -346,6 +346,7 @@ window.goeloGetSb = function () {
      7. LOGIN
      ════════════════════════════════════════════════════════════ */
   async function _submitLogin() {
+    var destination = rideReturn;
     var emailEl   = document.getElementById("ml-email");
     var pwEl      = document.getElementById("ml-password");
     var label     = document.getElementById("ml-btn-label");
@@ -395,7 +396,8 @@ window.goeloGetSb = function () {
         }
       }));
 
-      _redirectForRole(window.GOELO_ROLE);
+      if (destination) window.location.assign(destination);
+      else _redirectForRole(window.GOELO_ROLE);
     } catch (err) {
       console.error("[GoëloAuth] login:", err);
       _showError("Erreur inattendue. Réessaie.");
@@ -423,6 +425,7 @@ window.goeloGetSb = function () {
      8. SIGNUP
      ════════════════════════════════════════════════════════════ */
   async function _submitSignup() {
+    var destination = rideReturn;
     var emailEl    = document.getElementById("ml-email");
     var pwEl       = document.getElementById("ml-password");
     var submitBtn  = document.getElementById("ml-submit");
@@ -471,6 +474,7 @@ window.goeloGetSb = function () {
         email: email,
         password: password,
         options: {
+          ...(destination ? { emailRedirectTo: destination } : {}),
           data: {
             pseudo: pseudo,
             name: fullname,
@@ -496,6 +500,12 @@ window.goeloGetSb = function () {
 
       if (signupResult.data.user && !signupResult.data.session) {
         _showSignupSuccess("Compte créé — vérifie ta boîte mail pour confirmer ton e-mail.");
+        if (destination) {
+          var rideLink = document.createElement("a");
+          rideLink.href = destination;
+          rideLink.textContent = "Retrouver la sortie après confirmation";
+          document.getElementById("ml-error").append(document.createElement("br"), rideLink);
+        }
         return;
       }
 
@@ -508,7 +518,8 @@ window.goeloGetSb = function () {
           pseudo: pseudo || window.GOELO_DISPLAY_NAME
         }
       }));
-      _returnToHomeAfterSignup();
+      if (destination) window.location.assign(destination);
+      else _returnToHomeAfterSignup();
     } catch (err) {
       console.error("[GoëloAuth] signup:", err);
       _showSignupError("Erreur inattendue. Réessaie.");
@@ -744,7 +755,10 @@ window.goeloGetSb = function () {
     _hideError();
   }
 
-  function _openAuthForm(mode) {
+  // Only an explicit participation request supplies a return destination.
+  var rideReturn = null;
+  function _openAuthForm(mode, rideId) {
+    rideReturn = rideId ? new URL("parcours.html?id=" + encodeURIComponent(rideId), location.href).href : null;
     _resetAuthForm();
     _setAuthModalMode(mode);
     _openModal("modal-login");
@@ -774,6 +788,7 @@ window.goeloGetSb = function () {
   }
 
   function _closeModal(id) {
+    if (id === "modal-login") rideReturn = null;
     var m = document.getElementById(id);
     if (!m || m.hidden) return;
     m.classList.remove("is-open");
@@ -781,6 +796,7 @@ window.goeloGetSb = function () {
   }
 
   function _closeAllModals() {
+    rideReturn = null;
     document.querySelectorAll(".goelo-modal.is-open").forEach(function (m) {
       m.classList.remove("is-open");
       setTimeout(function () { m.hidden = true; }, 250);
@@ -1000,6 +1016,9 @@ window.goeloGetSb = function () {
   window.openGoeloLogin = function () {
     if (_recoveryInProgress) return;
     _openAuthForm("login");
+  };
+  window.openGoeloRideAuth = function (mode, rideId) {
+    if (!_recoveryInProgress) _openAuthForm(mode, rideId);
   };
   window.closeGoeloAuth = _closeAllModals;
   window.showResetPasswordModal = _showResetPasswordModal;
