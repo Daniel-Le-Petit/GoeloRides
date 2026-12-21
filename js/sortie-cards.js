@@ -203,8 +203,9 @@
     var guestJoined = global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id);
     if ((role === "visitor" || guestJoined) && !isSortiePassed(card)) {
       parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Je participe!') + '</button>');
-    } else if (role === "user" && !joined && !isSortiePassed(card)) {
-      parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">Je participe!</a>');
+    } else if (!isSortiePassed(card) && (opts.trackSource === "home" || (role === "user" && !joined))) {
+      var label = joined ? "Inscrit ✓" : "Je participe!";
+      parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">' + label + '</a>');
     }
 
     return parts.join("");
