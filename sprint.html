@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Sprint du Goëlo · GoëloRides</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061922;color:white;font:16px Arial,sans-serif;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{width:min(100%,620px);height:100dvh;position:relative;overflow:hidden;touch-action:none;user-select:none;background:#154461}
+canvas{width:100%;height:100%;display:block}
+header,footer,section{position:absolute;left:0;width:100%;text-align:center}
+header{top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;padding:0 5%;font-weight:900}
+a,button{color:inherit;text-decoration:none;background:#061c30bb;border:1px solid #ffffff50;border-radius:30px;font:bold 15px Arial;padding:12px 16px;cursor:pointer}
+#pause{min-width:45px}section{top:12%;pointer-events:none}
+h1{font:italic 1000 clamp(40px,min(16vw,9vh),85px)/1.03 Arial;letter-spacing:-.07em;margin:10px 0;text-shadow:0 5px #0e3448}
+em{color:#d8ff3f}small{font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase}
+footer{bottom:max(15px,env(safe-area-inset-bottom));padding:0 12px}
+#go{background:#d8ff3f;color:#102332;width:80%;max-width:350px;font-size:19px;border:0;box-shadow:0 5px #7f9d21}
+p{font-size:14px;line-height:1.45;margin:12px auto 0;color:#d9eef0}
+#score{font:bold italic 30px Arial}#combo{color:#dcff52;font-weight:900}
+@media(max-height:600px){p{font-size:12px;margin:6px auto 0}#go{padding:9px}section{top:16%}}
+@media(max-height:420px){p,small{display:none}h1{font-size:30px}footer{bottom:6px}}
+</style>
+<main id="game">
+<canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
+<header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">Ⅱ</button></header>
+<section><div id="intro"><small>Course sans fin · Bretagne</small><h1>SPRINT<br><em>DU GOËLO</em></h1></div><div id="score"></div><div id="combo"></div></section>
+<footer><button id="go">Prendre le départ →</button><p id="tip">Touche pour sauter, maintiens pour aller plus haut.<br>Évite les cônes et enchaîne les bidons !</p></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
+let W,H,y,horizon,mode='ready',distance=0,points=0,chain=0,speed=0,z=0,v=0,held=false,objects=[],next=0,record=0,last=0,clock=0,blocked=0
+const key='goelo-sprint-v1',lime='#d8ff3f',ink='#092438',white='#fff9db'
+try{record=Number(localStorage.getItem(key))||0}catch{}
+function best(){$('#best').textContent='★ '+record+' pts'}
+best()
+function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
+ canvas.width=w*r;canvas.height=h*r
+ H=Math.min(900,Math.max(500,h*420/w));W=H*w/h
+ c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
+ y=H*.75;horizon=H*.47
+}
+resize();addEventListener('resize',resize)
+function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function path(color,width,...a){
+ c.beginPath();c.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)c.lineTo(a[i],a[i+1])
+ if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function grad(a,b,...colors){let g=c.createLinearGradient(0,a,0,b);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function world(){
+ const d=distance*10
+ rect(0,0,W,H,grad(0,horizon,'#092945','#207699','#ffbb86'))
+ const sun=W*.74
+ dot(sun,horizon-38,50,'#ffecaf33');dot(sun,horizon-38,38,'#fff2b7')
+ for(let i=0;i<5;i++){
+ let x=W+80-(130*i+d*.04)%(W+180),a=horizon-80+i*11
+ path('#ffdfa37a',0,x-82,a,x-15,a-4,x+7,a-9,x+22,a-4,x+60,a)
+ }
+ rect(0,horizon,W,y-horizon,grad(horizon,y,'#3097aa','#145575'))
+ for(let i=0;i<56;i++){
+ let a=i*19%89,x=W-(i*79+d*.12)%(W+38)
+ rect(x,horizon+a,14+i%23,1.7,'#96ede86b')
+ rect(sun-23+12*Math.sin(i*12+clock),horizon+i*1.6,18+i%27,1.4,'#ffe5a788')
+ }
+ for(let i=0;i<4;i++){let x=W+40-(i*23+d*.09)%(W+100),a=horizon-109+Math.sin(i*8)*13;path(ink,1.7,x-7,a,x,a+3,x+6,a-2)}
+ c.save();c.translate(-d*.18%650,horizon)
+ for(let i=0;i<W/650+2;i++){
+ path('#315868',0,-2,-18,72,-34,110,-29,175,3,226,11,245,21,-2,21)
+ path('#163d50',0,-2,-9,74,-26,103,-19,101,5,157,14,177,28,-2,28)
+ path('#698651',0,-2,-18,72,-34,112,-28,142,-13,70,-20,-2,4)
+ path(white,0,54,-32,61,-85,74,-85,81,-32)
+ path('#f04f37',0,57,-55,59,-69,76,-69,78,-55)
+ rect(56,-90,23,6,ink);rect(60,-103,15,13,ink);rect(63,-101,9,9,'#ffdc67')
+ path('#ee5338',0,55,-103,67,-113,80,-103)
+ c.translate(650,0)
+ }
+ c.restore()
+ const shore=y-30
+ for(let i=0;i<W+60;i+=24){let x=i-d*.63%24;dot(x,shore,15+8*Math.sin((i+Math.floor(d*.63/24)*24)*.05),'#286258')}
+ rect(0,shore,W,35,'#698a42')
+ for(let x=-d*.84%84;x<W;x+=84){rect(x,shore-22,7,30,white);rect(x,shore-16,7,7,'#ed5a38')}
+ rect(0,y-18,W,H,grad(y,y+H*.13,'#374657','#182938','#071b29'))
+ rect(0,y-18,W,4,white)
+ for(let x=-d%86;x<W;x+=86)rect(x,y+21,51,4,'#a6b1b5')
+}
+function bike(){
+ c.save();c.translate(83,y-z-14);c.rotate(-v*.00036)
+ c.lineJoin=c.lineCap='round'
+ let t=distance*.7
+ for(let x of [-24,24]){
+ dot(x,0,15,ink);dot(x,0,12,'#687686');dot(x,0,10,'#2e4255')
+ for(let j=0;j<3;j++){let a=t+j*2.094;path('#b0cbd2',1,x,0,x+11*Math.cos(a),11*Math.sin(a))}
+ }
+ path(lime,3,-24,0,-10,-20,0,0,-24,0,15,-18,-10,-20)
+ path(lime,3,24,0,12,-27,21,-27)
+ for(let i of [-1,1]){
+ let a=7*Math.cos(t)*i,b=7*Math.sin(t)*i
+ path(i===1?'#ffbd88':'#ab6551',5,-9,-24,a+5,-13+b*.65,a,b)
+ path(ink,9,-9,-24,a+5,-13+b*.65)
+ path(white,4,a-2,b,a+5,b)
+ }
+ path('#ffb988',5,9,-41,12,-30,21,-27)
+ path('#ff5432',14,-10,-27,7,-42);path(white,4,-3,-40,4,-32)
+ dot(13,-49,9,'#ffb988');path(ink,4,14,-50,22,-50)
+ dot(11,-54,10,lime);path(lime,0,4,-53,18,-57,25,-52,3,-50)
+ path(ink,2,6,-60,14,-58)
+ c.restore()
+}
+function draw(o){
+ c.save();c.translate(o.x,y-o.high)
+ if(o.cone){
+ path('#ff522c',0,-13,0,-3,-32,3,-32,13,0)
+ path(white,0,-9,-11,-6,-19,6,-19,9,-11)
+ rect(-17,-5,34,5,'#ff793d')
+ }else{
+ dot(0,0,19,'#d8ff3f44');dot(0,0,14,ink)
+ rect(-6,-7,12,17,lime);rect(-4,-10,8,4,white);rect(-2,-13,4,3,ink)
+ path(ink,0,2,-6,-4,2,0,2,-2,8,5,-1,1,-1)
+ }
+ c.restore()
+}
+function score(){return Math.floor(distance)+points}
+function play(){
+ if(performance.now()<blocked)return
+ if(mode!=='paused'){
+ distance=points=chain=z=v=0;speed=205;next=W+35;objects=[]
+ }
+ mode='run';held=false;pause.hidden=false
+ intro.hidden=go.hidden=true;tip.textContent='Touche ou appuie sur Espace pour sauter'
+}
+function stop(end){
+ if(mode!=='run')return
+ mode=end?'over':'paused';held=false;go.hidden=false;pause.hidden=true
+ go.textContent=end?'Rejouer ↻':'Reprendre →'
+ tip.textContent=end?Math.floor(distance)+' m parcourus · '+points+' pts de bonus':'Course en pause'
+ let won=end&&score()>record
+ if(won){record=score();best();try{localStorage.setItem(key,record)}catch{}}
+ $('#combo').textContent=end?(won?'Nouveau record !':'Fin de course'):'Pause'
+ blocked=performance.now()+250
+}
+function jump(){if(mode==='run'&&z===0&&!held){v=550;held=true}}
+pause.onclick=()=>stop(false);go.onclick=play
+$('#game').onpointerdown=e=>{if(!e.target.closest('button,a'))jump()}
+onpointerup=onpointercancel=()=>held=false
+onkeydown=e=>{
+ if(e.code==='Escape')stop(false)
+ if(e.code==='Space'||e.code==='ArrowUp'){
+ e.preventDefault();if(!e.repeat)mode==='run'?jump():play()
+ }
+}
+onkeyup=e=>{if(['Space','ArrowUp'].includes(e.code))held=false}
+document.onvisibilitychange=()=>{if(document.hidden)stop(false)}
+function step(dt){
+ speed=Math.min(385,205+distance*.21)
+ const dx=speed*dt
+ distance+=dx/10;next-=dx
+ v-=(held&&v>0?1120:1770)*dt;z+=v*dt
+ if(z<=0)z=v=0
+ for(const o of objects)o.x-=dx
+ if(next<W+40){
+ const cone=Math.random()<.66
+ objects.push({x:next,cone,high:cone?0:45})
+ if(cone&&Math.random()<.8)objects.push({x:next,high:110})
+ next+=speed*(1.07+Math.random()*.55)
+ }
+ for(const o of objects){
+ let x=Math.abs(o.x-83)
+ if(o.cone&&x<36&&z<29){stop(true);break}
+ if(!o.cone&&!o.done){
+ if(x<29&&Math.abs(z+35-o.high)<39){o.done=true;chain=Math.min(chain+1,5);points+=10*chain}
+ else if(o.x<52){chain=0;o.done=true}
+ }
+ }
+ objects=objects.filter(o=>!o.done&&o.x>-25)
+ $('#score').textContent=score()+' pts'
+ if(mode==='run')$('#combo').textContent=Math.floor(distance)+' m'+(chain?'   ·   Bidons ×'+chain:'')
+}
+function frame(now){
+ let dt=Math.min(.06,(now-last)/1000);last=now
+ if(mode==='ready'||mode==='run')clock+=dt
+ while(mode==='run'&&dt>0){step(Math.min(dt,.008));dt-=.008}
+ world()
+ if(mode==='ready'){draw({x:W*.66,cone:true,high:0});draw({x:W*.66,high:105})}
+ objects.forEach(draw);bike()
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
