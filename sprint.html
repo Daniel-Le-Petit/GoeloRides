@@ -8,8 +8,8 @@ canvas{width:100%;height:100%;display:block}
 header,footer,section{position:absolute;left:0;width:100%;text-align:center}
 header{top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;padding:0 5%;font-weight:900}
 a,button{color:inherit;text-decoration:none;background:#061c30bb;border:1px solid #ffffff50;border-radius:30px;font:bold 15px Arial;padding:12px 16px;cursor:pointer}
-#pause{min-width:45px}section{top:12%;pointer-events:none}
-h1{font:italic 1000 clamp(40px,min(16vw,9vh),85px)/1.03 Arial;letter-spacing:-.07em;margin:10px 0;text-shadow:0 5px #0e3448}
+#pause{min-width:45px}section{top:10%;pointer-events:none}
+h1{font:italic 1000 clamp(40px,min(15vw,7.5vh),85px)/1.03 Arial;letter-spacing:-.07em;margin:10px 0;text-shadow:0 5px #0e3448}
 em{color:#d8ff3f}small{font:bold 12px Arial;letter-spacing:2px;text-transform:uppercase}
 footer{bottom:max(15px,env(safe-area-inset-bottom));padding:0 12px}
 #go{background:#d8ff3f;color:#102332;width:80%;max-width:350px;font-size:19px;border:0;box-shadow:0 5px #7f9d21}
@@ -20,33 +20,39 @@ p{font-size:14px;line-height:1.45;margin:12px auto 0;color:#d9eef0}
 #levels{margin:0 auto 10px}
 #levels button{padding:9px 14px;font-size:14px}
 #levels [aria-pressed=true]{border-color:#d8ff3f;color:#d8ff3f;background:#243622}
-#place{position:absolute;top:56%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:8px 14px}
+#place{position:absolute;top:49%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:8px 14px}
 #place:enabled:after{content:"  ›";color:#d8ff3f}
-#place:disabled{top:26%;pointer-events:none;opacity:1;color:white}
+#place:disabled{top:23%;pointer-events:none;opacity:1;color:white}
 footer{bottom:max(10px,env(safe-area-inset-bottom))}
 p{font-size:13px;margin-top:9px}
 @media(max-width:365px){header{font-size:13px}header a{padding:10px;font-size:13px}}
 @media(max-height:700px){#levels button{padding:6px 12px}#go{padding:9px}p{display:none}#levels{margin-bottom:6px}}
 @media(max-height:500px){#levels{display:inline-block}#levels[hidden]{display:none}#go{width:auto;font-size:14px}#place:disabled{top:16%;left:23%}#place{top:52%}}
+#tip{display:block;color:white;text-shadow:0 1px 3px black}
+#game.running footer{pointer-events:none;bottom:6%;background:#081b2ec9;padding:9px}
+.running #tip{margin:0;font-size:14px}
+#place:disabled{background:#092438}
+@media(max-height:700px){#tip{font-size:11px}#place{padding:5px 10px}#intro small{display:none}}
+@media(max-height:500px){#tip{display:none}.running footer{display:none}}
 </style>
 <main id="game">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
-<header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">Ⅱ</button></header>
+<header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
 <section><div id="intro"><small>Course sans fin · Bretagne</small><h1>SPRINT<br><em>DU GOËLO</em></h1></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="go">Prendre le départ →</button><p id="tip">Touche pour sauter · Maintiens pour aller plus haut</p></footer>
+<footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="go">Prendre le départ →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
-let W,H,y,horizon,mode='ready',distance=0,points=0,chain=0,speed=0,z=0,v=0,held=false,objects=[],next=0,record=0,last=0,clock=0,blocked=0
+let W,H,y,horizon,mode='ready',distance=0,speed=0,pace=0,lane=0,target=0,effect=0,objects=[],next=0,record=0,last=0,clock=0,blocked=0
 const lime='#d8ff3f',ink='#092438',white='#fff9db'
 const levels=[
- {base:155,max:265,gap:1.55,key:'goelo-sprint-easy'},
- {base:205,max:385,gap:1.07,key:'goelo-sprint-v1'},
- {base:290,max:455,gap:.92,key:'goelo-sprint-expert'}
+ {base:20,max:32,gap:19,key:'goelo-slalom-easy'},
+ {base:28,max:42,gap:15,key:'goelo-slalom-v1'},
+ {base:36,max:52,gap:13,key:'goelo-slalom-expert'}
 ]
 let level
-function best(){$('#best').textContent='★ '+record+' pts'}
+function best(){$('#best').textContent='★ '+record+' m'}
 function selectLevel(i){
  level=levels[i]
  record=0
@@ -62,7 +68,7 @@ function resize(){
  canvas.width=w*r;canvas.height=h*r
  H=Math.min(900,Math.max(500,h*420/w));W=H*w/h
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
- y=H*.75;horizon=H*.47
+ y=H*.78;horizon=H*.41
 }
 resize();addEventListener('resize',resize)
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -153,116 +159,177 @@ function world(){
  }
  for(let i=0;i<4;i++){let x=W+40-(i*23+d*.09)%(W+100),a=horizon-109+Math.sin(i*8)*13;path(ink,1.7,x-7,a,x,a+3,x+6,a-2)}
  landscape()
- const shore=y-30
- for(let i=0;i<W+60;i+=24){let x=i-d*.63%24;dot(x,shore,15+8*Math.sin((i+Math.floor(d*.63/24)*24)*.05),'#286258')}
- rect(0,shore,W,35,'#698a42')
- for(let x=-d*.84%84;x<W;x+=84){rect(x,shore-22,7,30,white);rect(x,shore-16,7,7,'#ed5a38')}
- rect(0,y-18,W,H,grad(y,y+H*.13,'#374657','#182938','#071b29'))
- rect(0,y-18,W,4,white)
- for(let x=-d%86;x<W;x+=86)rect(x,y+21,51,4,'#a6b1b5')
+}
+const directions='Glisse ← → pour tourner · ↑ accélérer · ↓ freiner'
+let gesture=null
+// Each lane is projected from the same road coordinates used for contact.
+function scaleAt(m){return 14/(14+m)}
+function X(l,p){return W*(.5+l*.267*p)}
+function Y(p){return H*.49+(y-H*.49)*p}
+function strip(l,r,a,b,color){
+ path(color,0,X(l,a),Y(a),X(r,a),Y(a),X(r,b),Y(b),X(l,b),Y(b))
+}
+function road(){
+ rect(0,Y(.12),W,H,grad(Y(.12),H,'#628746','#1a5447','#103538'))
+ strip(-1.6,1.6,.12,2,grad(Y(.12),H,'#75818a','#354458','#142238'))
+ for(const side of [-1,1]){
+  strip(side*1.52,side*1.58,.12,2,white)
+  for(let m=84-distance%4;m>-6;m-=4){
+   const a=scaleAt(m),b=scaleAt(m+1.9)
+   strip(side*.5-.014,side*.5+.014,a,b,'#dbe1da')
+   strip(side*1.52,side*1.58,a,b,'#f95836')
+   if(m<33){
+    const x=X(side*1.78,a),h=Y(a)
+    rect(x-4*a,h-32*a,8*a,32*a,white)
+    rect(x-4*a,h-27*a,8*a,8*a,'#ff5533')
+   }
+  }
+ }
 }
 function bike(){
- c.save();c.translate(83,y-z-14);c.rotate(-v*.00036)
+ c.save()
+ c.translate(X(lane,1),y)
+ const k=Math.min(W/410,H/800,1.12)
+ c.scale(k,k)
+ c.lineCap=c.lineJoin='round'
+ const pedal=Math.sin(distance*1.25)
+ c.fillStyle='#06132088';c.beginPath();c.ellipse(0,0,31,7,0,0,7);c.fill()
+ if(effect>0){
+  for(const s of [-1,1])path('#69ffff',4,s*8,-10,s*19,28,s*27,44)
+ }
+ c.rotate((target-lane)*.22)
+ path(ink,12,0,-46,0,-4);path('#728292',3,0,-44,0,-5)
+ path(lime,4,-9,-44,0,-12,9,-44)
+ path(ink,6,-27,-65,27,-65)
+ for(const s of [-1,1]){
+  const foot=-26+pedal*s*12
+  path('#f69965',10,s*16,-47,s*10,foot)
+  path(ink,16,s*10,-55,s*16,foot-20)
+  path(white,8,s*10,foot,s*14,foot+2)
+  path('#ffc18b',8,s*17,-82,s*30,-68,s*24,-65)
+ }
+ path(ink,0,-18,-65,18,-65,17,-49,-17,-49)
+ path('#ff4b32',0,-24,-86,-12,-94,12,-94,24,-86,16,-59,-16,-59)
+ rect(-17,-72,34,6,white);rect(-9,-85,18,10,ink)
+ path(white,2,-3,-82,3,-82,-1,-77)
+ dot(0,-95,13,ink);dot(0,-101,14,lime)
+ for(const x of [-7,0,7])path(ink,3,x,-110,x,-102)
+ rect(-5,-46,10,5,'#ff3e30')
+ c.restore()
+}
+function item(o){
+ const p=scaleAt(o.m),k=p*Math.min(W/400,1.3)
+ c.save();c.translate(X(o.l,p),Y(p));c.scale(k,k)
  c.lineJoin=c.lineCap='round'
- let t=distance*.7
- for(let x of [-24,24]){
- dot(x,0,15,ink);dot(x,0,12,'#687686');dot(x,0,10,'#2e4255')
- for(let j=0;j<3;j++){let a=t+j*2.094;path('#b0cbd2',1,x,0,x+11*Math.cos(a),11*Math.sin(a))}
- }
- path(lime,3,-24,0,-10,-20,0,0,-24,0,15,-18,-10,-20)
- path(lime,3,24,0,12,-27,21,-27)
- for(let i of [-1,1]){
- let a=7*Math.cos(t)*i,b=7*Math.sin(t)*i
- path(i===1?'#ffbd88':'#ab6551',5,-9,-24,a+5,-13+b*.65,a,b)
- path(ink,9,-9,-24,a+5,-13+b*.65)
- path(white,4,a-2,b,a+5,b)
- }
- path('#ffb988',5,9,-41,12,-30,21,-27)
- path('#ff5432',14,-10,-27,7,-42);path(white,4,-3,-40,4,-32)
- dot(13,-49,9,'#ffb988');path(ink,4,14,-50,22,-50)
- dot(11,-54,10,lime);path(lime,0,4,-53,18,-57,25,-52,3,-50)
- path(ink,2,6,-60,14,-58)
- c.restore()
-}
-function draw(o){
- c.save();c.translate(o.x,y-o.high)
- if(o.cone){
- path('#ff522c',0,-13,0,-3,-32,3,-32,13,0)
- path(white,0,-9,-11,-6,-19,6,-19,9,-11)
- rect(-17,-5,34,5,'#ff793d')
+ rect(-24,-5,48,8,'#09182888')
+ if(o.type==='cone'){
+  path('#ff5328',0,-17,0,-4,-45,4,-45,17,0)
+  path(white,0,-13,-13,-9,-25,9,-25,13,-13)
+  rect(-22,-6,44,7,'#ff7945')
+ }else if(o.type==='boost'){
+  path('#06263c',0,-31,0,-24,-40,24,-40,31,0)
+  for(const h of [-6,-22])path('#53fffc',7,-17,h,0,h-10,17,h)
  }else{
- dot(0,0,19,'#d8ff3f44');dot(0,0,14,ink)
- rect(-6,-7,12,17,lime);rect(-4,-10,8,4,white);rect(-2,-13,4,3,ink)
- path(ink,0,2,-6,-4,2,0,2,-2,8,5,-1,1,-1)
+  for(const [color,w] of [[ink,14],['#ffdb23',9]]){
+   path(color,w,4,-39,0,-21,-14,-8,-24,-11)
+   path(color,w,0,-21,14,-7,25,-13)
+   path(color,w,0,-21,-3,-4)
+  }
+  path('#fff8a0',3,-1,-20,-12,-10)
+  rect(0,-44,8,6,'#744120')
  }
  c.restore()
 }
-function score(){return Math.floor(distance)+points}
 function play(){
  if(performance.now()<blocked)return
  if(mode!=='paused'){
- distance=points=chain=z=v=0;speed=level.base;next=W+35;objects=[]
+  distance=lane=target=effect=0
+  speed=pace=level.base
+  objects=[{m:22,l:-1,type:'boost'},{m:22,l:1,type:'banana'},{m:22+level.gap,l:0,type:'cone'}]
+  next=22+2*level.gap
  }
+ mode='run';pause.hidden=false;intro.hidden=go.hidden=true
  $('#place').disabled=true;$('#levels').hidden=true
- mode='run';held=false;pause.hidden=false
- intro.hidden=go.hidden=true;tip.textContent='Touche ou appuie sur Espace pour sauter'
+ $('#game').classList.add('running')
+ tip.textContent=directions
 }
 function stop(end){
  if(mode!=='run')return
+ gesture=null
+ mode=end?'over':'paused'
+ $('#game').classList.remove('running')
  $('#levels').hidden=!end
- mode=end?'over':'paused';held=false;go.hidden=false;pause.hidden=true
+ go.hidden=false;pause.hidden=true
  go.textContent=end?'Rejouer ↻':'Reprendre →'
- tip.textContent=end?Math.floor(distance)+' m parcourus · '+points+' pts de bonus':'Course en pause'
- let won=end&&score()>record
- if(won){record=score();best();try{localStorage.setItem(level.key,record)}catch{}}
- $('#combo').textContent=end?(won?'Nouveau record !':'Fin de course'):'Pause'
+ tip.textContent=end?'Évite les cônes · Banane = frein · Chevrons = turbo':'Course en pause'
+ const won=end&&Math.floor(distance)>record
+ if(won){record=Math.floor(distance);best();try{localStorage.setItem(level.key,record)}catch{}}
+ $('#combo').textContent=end?(won?'Nouveau record !':'Cône touché !'):'Pause'
  blocked=performance.now()+250
 }
-function jump(){if(mode==='run'&&z===0&&!held){v=550;held=true}}
 pause.onclick=()=>stop(false);go.onclick=play
-$('#game').onpointerdown=e=>{if(!e.target.closest('button,a'))jump()}
-onpointerup=onpointercancel=()=>held=false
-onkeydown=e=>{
- if(e.target.closest('#levels,#place')&&e.code==='Space'&&mode!=='run')return
- if(e.code==='Escape')stop(false)
- if(e.code==='Space'||e.code==='ArrowUp'){
- e.preventDefault();if(!e.repeat)mode==='run'?jump():play()
- }
+function steer(dx,dy){
+ if(mode!=='run')return
+ if(Math.abs(dx)>Math.abs(dy))target=Math.max(-1,Math.min(1,target+Math.sign(dx)))
+ else pace=Math.max(level.base*.55,Math.min(level.max,pace-Math.sign(dy)*6))
 }
-onkeyup=e=>{if(['Space','ArrowUp'].includes(e.code))held=false}
+const game=$('#game')
+game.onpointerdown=e=>{
+ if(mode!=='run'||!e.isPrimary||e.target.closest('button,a'))return
+ gesture={x:e.clientX,y:e.clientY,id:e.pointerId}
+ game.setPointerCapture(e.pointerId)
+}
+game.onpointermove=game.onpointerup=e=>{
+ if(!gesture||gesture.id!==e.pointerId)return
+ const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+ if(Math.max(Math.abs(dx),Math.abs(dy))>=22){steer(dx,dy);gesture=null}
+ if(e.type==='pointerup')gesture=null
+}
+game.onpointercancel=()=>gesture=null
+onkeydown=e=>{
+ if(e.code==='Escape')stop(false)
+ const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code]
+ if(move){e.preventDefault();if(!e.repeat)steer(...move)}
+ if(e.code==='Space'&&mode!=='run'&&!e.target.closest('a,button')){e.preventDefault();play()}
+}
 document.onvisibilitychange=()=>{if(document.hidden)stop(false)}
 function step(dt){
- speed=Math.min(level.max,level.base+distance*.21)
- const dx=speed*dt
- distance+=dx/10;next-=dx
- v-=(held&&v>0?1120:1770)*dt;z+=v*dt
- if(z<=0)z=v=0
- for(const o of objects)o.x-=dx
- if(next<W+40){
- const cone=Math.random()<.66
- objects.push({x:next,cone,high:cone?0:45})
- if(cone&&Math.random()<.8)objects.push({x:next,high:110})
- next+=speed*(level.gap+Math.random()*.55)
+ lane+=Math.sign(target-lane)*Math.min(Math.abs(target-lane),dt*5)
+ effect=Math.sign(effect)*Math.max(0,Math.abs(effect)-dt)
+ const desired=pace*(effect>0?1.45:effect<0 ? .45 : 1)
+ speed+=(desired-speed)*Math.min(1,dt*6)
+ const dx=speed*dt/3.6
+ distance+=dx
+ if(distance>=next-55){
+  const l=Math.floor(Math.random()*3)-1
+  objects.push({m:next,l,type:Math.random()<.75?'cone':'banana'})
+  if(Math.random()<.65)objects.push({m:next,l:(l+2+Math.floor(Math.random()*2))%3-1,type:Math.random()<.6?'boost':'banana'})
+  next+=level.gap*(1+Math.random()*.32)
  }
  for(const o of objects){
- let x=Math.abs(o.x-83)
- if(o.cone&&x<36&&z<29){stop(true);break}
- if(!o.cone&&!o.done){
- if(x<29&&Math.abs(z+35-o.high)<39){o.done=true;chain=Math.min(chain+1,5);points+=10*chain}
- else if(o.x<52){chain=0;o.done=true}
+  if(o.hit||o.m>distance)continue
+  o.hit=true
+  if(Math.abs(o.l-lane)>.48)continue
+  if(o.type==='cone'){stop(true);break}
+  effect=o.type==='boost'?3:-2.5
  }
+ objects=objects.filter(o=>!o.hit)
+ $('#score').textContent=Math.floor(distance)+' m'
+ if(mode==='run'){
+  $('#combo').textContent=Math.round(speed)+' km/h'+(effect>0?' · Turbo !':effect<0?' · Glissade !':'')
+  const danger=objects.some(o=>o.type==='cone'&&o.l===target&&o.m-distance<Math.max(9,speed*.4))
+  tip.textContent=danger?'⚠ Cône devant toi ! Change de voie':distance<45?'← → Tourner · ↑ Accélérer · ↓ Freiner':'Évite les cônes et les bananes · Vise les chevrons bleus'
  }
- objects=objects.filter(o=>!o.done&&o.x>-25)
- $('#score').textContent=score()+' pts'
- if(mode==='run')$('#combo').textContent=Math.floor(distance)+' m'+(chain?'   ·   Bidons ×'+chain:'')
 }
 function frame(now){
  let dt=Math.min(.06,(now-last)/1000);last=now
  if(mode==='ready'||mode==='run')clock+=dt
- while(mode==='run'&&dt>0){step(Math.min(dt,.008));dt-=.008}
- world()
- if(mode==='ready')draw({x:W*.74,cone:true,high:0})
- objects.forEach(draw);bike()
+ while(mode==='run'&&dt>0){step(Math.min(dt,.012));dt-=.012}
+ world();road()
+ if(mode==='ready'){
+  item({m:6,l:-1,type:'boost'});item({m:6,l:1,type:'banana'})
+ }else for(let i=objects.length-1;i>=0;i--)item({...objects[i],m:objects[i].m-distance})
+ bike()
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
