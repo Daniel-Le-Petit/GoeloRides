@@ -206,6 +206,47 @@ function welcome(){
  gate.innerHTML='<h1>Le Café du Goëlo</h1><p>Une question avant ta première sortie ? Discute avec les cyclistes sur la terrasse, sans créer de compte.</p>'+
  '<form id="enter" style="display:grid;padding:12px 0"><label for="nickname">Ton pseudo invité</label><input id="nickname" minlength="2" maxlength="24" autocomplete="nickname" required placeholder="Ex. Lou22"><button class="pill" style="background:var(--acid);color:#101210;padding:13px">Entrer sur la terrasse →</button></form>'+
  '<small>Salon public · Les invités et les membres peuvent lire tes messages. Évite les coordonnées personnelles.</small><a href="profile.html">Connexion membre · Discussions privées →</a><a href="index.html">Retour à l’accueil</a>'
+ const rides=document.createElement('section')
+ $('#enter').before(rides)
+ const session=epoch
+ const prefix='goelo-guest-pseudo:'
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(prefix))continue
+   try{
+    const record=JSON.parse(localStorage.getItem(key))
+    if(!record?.joined||!/^[a-f0-9]{64}$/.test(record.token))continue
+    const params={p_room:decodeURIComponent(key.slice(prefix.length)),p_token:record.token}
+    loadRide(params)
+   }catch{}
+  }
+ }catch{}
+ async function loadRide(params){
+  try{
+   const {data,error}=await sb.rpc('cafe_guest',{...params,p_preview:true})
+   if(session!==epoch)return
+   if(error)throw error
+   if(!data)return
+   const enter=()=>openTerrace(data.pseudo,{params,title:data.title})
+   if(params.p_room===deepLink)return enter()
+   const link=document.createElement('button')
+   link.className='pill'
+   if(!rides.querySelector('button')){
+    $('#gate p').textContent='Bonjour '+data.pseudo+' !'
+    rides.innerHTML='<h2>Mes discussions</h2>'
+    $('#nickname').value=data.pseudo.slice(0,24)
+    $('#enter label').textContent='Ton pseudo sur la terrasse publique'
+   }
+   const date=data.day?new Date(data.day.slice(0,10)+'T12:00:00'):null
+   const day=date&&Number.isFinite(date.getTime())?date.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):''
+   link.style.cssText='display:block;width:100%;text-align:left;padding:16px;margin:12px 0;background:#141819'
+   link.innerHTML='<strong>'+esc(data.title)+'</strong><br>'+esc(day)+'<br><span class="green">Accéder à la discussion →</span>'
+   link.onclick=enter
+   rides.append(link)
+  }catch{
+   if(session===epoch)rides.append('Impossible de charger la discussion. Recharge la page.')
+  }
+ }
  $('#enter').onsubmit=e=>{
   e.preventDefault()
   const nick=$('#nickname').value.trim()
@@ -213,12 +254,12 @@ function welcome(){
   openTerrace(nick)
  }
 }
-function openTerrace(nick){
+function openTerrace(nick,ride=null){
  clear()
  terrace=window.GoeloAuthState.getState().user?.id||''
  const session=epoch
  let token=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')
- if(nick){
+ if(nick&&!ride){
   try{
    token=sessionStorage.getItem('terrace-session')||token
    sessionStorage.setItem('terrace-session',token)
@@ -226,27 +267,42 @@ function openTerrace(nick){
  }
  gate.hidden=false
  gate.style.cssText='display:flex;flex-direction:column;height:100dvh;min-height:0;padding:16px;max-width:820px;background:#0d1011;margin:auto'
- gate.innerHTML='<div class="row"><button id="leave" class="pill">← Café</button><b>La terrasse</b></div>'+
- '<p style="margin:10px 0"><strong class="green">Salon public</strong> · '+(nick?'Invité · '+esc(nick):'Membre · Ton pseudo sera visible')+'</p>'+
+ gate.innerHTML='<div class="row"><button id="leave" class="pill">← Café</button><b>'+esc(ride?.title||'La terrasse')+'</b></div>'+
+ '<p style="margin:10px 0"><strong class="green">'+(ride?'Discussion de la sortie':'Salon public')+'</strong> · '+(nick?'Invité · '+esc(nick):'Membre · Ton pseudo sera visible')+'</p>'+
  '<div id="public-log" role="log" style="flex:1;overflow:auto;min-height:0"></div><small role="status" id="notice"></small>'+
  '<form id="publish" style="padding-inline:0"><input required maxlength="600" placeholder="Message public…" aria-label="Message public"><button class="send" aria-label="Envoyer">'+icon('send')+'</button></form>'
- $('#leave').onclick=()=>location.reload()
+ if(ride){
+  const field=$('#publish input')
+  field.placeholder='Message à la sortie…'
+  field.setAttribute('aria-label','Message à la sortie')
+  field.maxLength=1200
+ }
+ $('#leave').onclick=()=>location.assign('cafe.html')
  const feed=$('#public-log'), field=$('#publish input'), notice=$('#notice')
  let working=false,last=''
  async function update(body=null,remove=null){
   if(working||session!==epoch)return
   working=true
   try{
-   const {data,error}=await sb.rpc('cafe_terrace',{p_nick:nick,p_key:token,p_body:body,p_remove:remove})
+   const {data,error}=ride
+    ?await sb.rpc('cafe_guest',{...ride.params,p_body:body,p_remove:remove})
+    :await sb.rpc('cafe_terrace',{p_nick:nick,p_key:token,p_body:body,p_remove:remove})
    if(session!==epoch)return
    if(error)throw error
+   if(ride&&!data){
+    clearInterval(interval)
+    feed.textContent='Cette discussion nécessite une inscription active.'
+    $('#publish').hidden=true
+    field.disabled=true
+    return
+   }
    if(body&&field.value.trim()===body)field.value=''
    notice.textContent=''
    const snapshot=JSON.stringify(data)
    if(snapshot===last)return
    last=snapshot
    const bottom=body||feed.scrollHeight-feed.scrollTop-feed.clientHeight<70
-   feed.innerHTML=data.map(m=>'<div class="msg '+(m.mine?'mine':'')+'"><div class="bubble"><strong class="sender">'+esc(m.name)+' · '+(m.member?'Membre':'Invité')+'</strong>'+esc(m.body)+'<time>'+format(m.time)+(m.mine||m.admin?' <button style="color:inherit" data-remove="'+Number(m.id)+'">Supprimer</button>':'')+'</time></div></div>').join('')||'<p>La terrasse est ouverte. Qui lance la discussion ?</p>'
+   feed.innerHTML=data.map(m=>'<div class="msg '+(m.mine?'mine':'')+'"><div class="bubble"><strong class="sender">'+esc(m.name)+' · '+(m.member?'Membre':'Invité')+'</strong>'+esc(m.body)+'<time>'+format(m.time)+(m.mine||m.admin?' <button style="color:inherit" data-remove="'+Number(m.id)+'">Supprimer</button>':'')+'</time></div></div>').join('')||'<p>Qui lance la discussion ?</p>'
    if(bottom)feed.scrollTop=feed.scrollHeight
   }catch(e){
    notice.textContent=e.message==='pseudo'?'Pseudo invalide. Reviens au Café pour le modifier.':e.message==='Patiente un instant'?'Trop de messages. Patiente une minute.':'Connexion impossible. Réessaie dans un instant.'
@@ -259,7 +315,7 @@ function openTerrace(nick){
  }
  feed.onclick=e=>{
   const id=Number(e.target.dataset.remove)
-  if(id&&!working&&confirm('Supprimer ce message public ?'))update(null,id)
+  if(id&&!working&&confirm('Supprimer ce message ?'))update(null,id)
  }
  update()
  interval=setInterval(()=>{if(!document.hidden)update()},12000)
