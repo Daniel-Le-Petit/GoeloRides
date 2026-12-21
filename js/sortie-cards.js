@@ -190,7 +190,7 @@
     var voirHref = viewMode === "team-rider"
       ? gestionHref(card.id, "edit")
       : parcoursHref(card.id);
-    var parts = [
+    var parts = opts.trackSource === "home" ? [] : [
       '<a class="go-sc-btn go-sc-btn--voir" href="' + escapeAttr(voirHref) + '">Voir</a>'
     ];
 
@@ -285,6 +285,10 @@
       ? participantsPreviewHtml(participants)
       : "";
     var secondaryActions = buildSecondaryActions(card, opts);
+    var home = opts.trackSource === "home";
+    var actions = buildTopActions(card, opts);
+    var actionRow = actions ? '<div class="go-sc-card__top-actions">' + actions + '</div>' : '';
+    var trace = home ? '<a class="go-sc-btn--voir home-trace" href="' + escapeAttr(parcoursHref(card.id)) + '">Voir le tracé<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg></a>' : '';
     var showGuestNote = opts.trackSource === "home" && getUserRole() === "visitor" &&
       !cancelled && !isSortiePassed(card) &&
       !(global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id));
@@ -328,10 +332,10 @@
                 cancelBadge +
               "</div>" +
             "</div>" +
-            '<div class="go-sc-card__top-actions">' + buildTopActions(card, opts) + "</div>" +
+            (home ? "" : actionRow) +
           "</header>" +
           (showGuestNote ? '<p class="go-sc-card__join-note">Un pseudo suffit · Sans compte</p>' : "") +
-          '<h2 class="go-sc-card__title">' + escapeHtml(card.title) + "</h2>" +
+          '<h2 class="go-sc-card__title">' + escapeHtml(card.title) + "</h2>" + trace +
           '<div class="go-sc-card__stats" role="group" aria-label="Statistiques">' +
             '<div class="go-sc-stat"><span class="go-sc-stat__label">Sport</span>' +
             '<span class="go-sc-stat__val"><span class="go-sc-stat__sport-icon" aria-hidden="true">🚴</span> ' + escapeHtml(typeLabel(card.type)) + "</span></div>" +
@@ -347,7 +351,7 @@
               '<div class="go-sc-card__place-block">' +
                 '<span class="go-sc-card__pin" aria-hidden="true"></span>' +
                 '<div class="go-sc-card__place-lines">' +
-                  '<p class="go-sc-card__place">' + escapeHtml(card.place || "—") + "</p>" +
+                  '<p class="go-sc-card__place">' + escapeHtml(home && card.place === "Esplanade du Casino" ? "Esplanade du casino" : card.place || "—") + "</p>" +
                   (time ? '<p class="go-sc-card__meet">Rendez-vous ' + escapeHtml(time) + "</p>" : "") +
                 "</div>" +
               "</div>" +
@@ -357,7 +361,7 @@
             (secondaryActions
               ? '<div class="go-sc-card__actions go-sc-card__actions--secondary">' + secondaryActions + "</div>"
               : "") +
-          "</footer>" +
+          "</footer>" + (home ? actionRow : "") +
         "</div>" +
       "</article>"
     );

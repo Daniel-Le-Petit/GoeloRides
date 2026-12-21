@@ -30,7 +30,20 @@
     image.src=photo.url;image.alt='';image.loading='lazy';image.decoding='async';image.width=480;image.height=320;
     caption.className='gr-home-album__caption';caption.textContent=photo.title;
     image.addEventListener('error',function(){link.remove();update();});link.append(image,caption);grid.append(link);
-   });update();
+   });
+   var gallery=section.querySelector('[data-home-album-gallery]');
+   if(gallery && grid.childElementCount===3){
+    var tile=grid.lastElementChild;
+    tile.href=gallery.href;
+    tile.setAttribute('aria-label','Voir l’album');
+    tile.removeAttribute('data-home-album-photo');
+    tile.setAttribute('data-home-album-gallery','');
+    tile.classList.add('home-album-tile');
+    tile.lastElementChild.textContent='Album';
+    gallery.parentElement.hidden=true;
+    tile.firstElementChild.addEventListener('error',function(){gallery.parentElement.hidden=false;});
+   }
+   update();
   }catch(_){section.hidden=true;}finally{clearTimeout(timer);}
  }
  global.GoeloHomeAlbum={selectPhotos:selectPhotos,load:load};
