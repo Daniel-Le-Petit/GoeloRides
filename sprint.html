@@ -286,12 +286,14 @@ function item(o){
  c.restore()
 }
 const turbo=$('#turbo')
+let brakeTime=0,turboStart=0
 let riders=[],lengthM=0,bonus=0,stock=0,notice='',timer=0
 function rank(){return 1+riders.filter(r=>r.m>distance).length}
 function flash(msg){notice=msg;timer=1.1}
 function activate(){
  if(mode!=='run'||effect>0||!stock)return
- stock--;effect=3
+ turboStart=Math.max(speed,level.max)
+ stock--;effect=3;brakeTime=0
  // Spend pickups first. Only the remaining earned reserve survives a reload.
  progress.bank=Math.min(stock,progress.bank)
  save()
@@ -301,7 +303,7 @@ turbo.onclick=activate
 function play(){
  if(performance.now()<blocked)return
  if(mode!=='paused'){
-  distance=lane=target=effect=bonus=timer=0
+  distance=lane=target=effect=bonus=timer=brakeTime=0
   speed=pace=level.base
   lengthM=350+Math.min(progress.stage-1,12)*50
   stock=progress.bank
@@ -345,7 +347,11 @@ pause.onclick=()=>stop(false);go.onclick=play
 function steer(dx,dy){
  if(mode!=='run')return
  if(Math.abs(dx)>Math.abs(dy))target=Math.max(-1,Math.min(1,target+Math.sign(dx)))
- else pace=Math.max(level.base*.55,Math.min(level.max,pace-Math.sign(dy)*6))
+ else{
+  brakeTime=dy>0?1.5:0
+  if(dy>0&&effect>0)effect=0
+  pace=Math.max(level.base*.55,Math.min(level.max,pace-Math.sign(dy)*6))
+ }
 }
 const game=$('#game')
 game.onpointerdown=e=>{
@@ -373,7 +379,12 @@ function step(dt){
  effect=Math.sign(effect)*Math.max(0,Math.abs(effect)-dt)
  timer-=dt
  const slope=grade(distance)
- const desired=effect>0?level.max*1.5:pace*terrain(slope)*(effect<0 ? .45 : 1)
+ brakeTime=Math.max(0,brakeTime-dt)
+ if(!brakeTime&&(stock>0||effect>0)&&effect>=0){
+  pace=Math.min(level.max,pace+dt*(level.max-level.base)/14)
+ }
+ const turboSpeed=turboStart+(level.max*1.5-turboStart)*(1-effect/3)
+ const desired=effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1)
  speed+=(desired-speed)*Math.min(1,dt*6)
  let blockedByRider=false
  for(const r of riders){
@@ -401,7 +412,8 @@ function step(dt){
    }
    if(o.type==='boost'){stock++;flash('+1 turbo')}
    else{bonus+=50*level.mult;flash('★ +'+50*level.mult+' pts')}
-  }else if(effect<=0){
+  }else if(effect<=0||o.type==='banana'){
+   if(o.type==='banana')pace=Math.min(level.base,pace)
    effect=o.type==='cone'?-3:-2
    flash(o.type==='cone'?'Cône · freinage':'Banane · glissade')
   }
@@ -412,7 +424,7 @@ function step(dt){
  $('#slope').textContent=slope>0?'↗ Montée +'+slope+' %':slope<0?'↘ Descente '+slope+' %':'→ Plat'
  turbo.textContent=effect>0?'⚡ '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
  turbo.disabled=effect>0||!stock
- tip.textContent=timer>0?notice:blockedByRider?'Change de voie ou utilise un turbo !':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
+ tip.textContent=timer>0?notice:blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
  if(distance>=lengthM)stop(true)
 }
 function drawRace(){
