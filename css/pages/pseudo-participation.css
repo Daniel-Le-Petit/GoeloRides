@@ -1,13 +1,8 @@
-.go-pseudo-dialog { width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow-y: auto; border: 1px solid #58666b; border-radius: 18px; padding: 24px; color: #f6faf8; background: #17221f; font: 16px/1.5 'Inter',system-ui,sans-serif; }
 .go-pseudo-dialog::backdrop { background: rgba(0,0,0,.75); }
 .go-pseudo-dialog [hidden] { display: none !important; }
-.go-pseudo-dialog h2 { margin: 0 0 12px; font: 700 1.4rem/1.25 'Inter',system-ui,sans-serif; }
-.go-pseudo-route { color: #d5e7df; margin-bottom: 20px; }
-.go-pseudo-dialog label { display: block; font-weight: 600; margin-bottom: 8px; }
 .go-pseudo-dialog input { display: block; box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px; font: 16px 'Inter',system-ui,sans-serif; border: 1px solid #82978a; border-radius: 10px; background: #202923; color: #fff; }
 .go-pseudo-note { color: #bbc9c1; font-size: .85rem; }
 .go-pseudo-dialog button { display: block; width: 100%; min-height: 46px; padding: 12px; margin-top: 10px; border: 1px solid #4d8d86; border-radius: 12px; font: 700 .9rem/1.3 'Inter',system-ui,sans-serif; background: #245b5d; color: #fff; cursor: pointer; }
-.go-pseudo-dialog .go-pseudo-close { background: #242d31; border-color: #58666b; }
 .go-pseudo-dialog [data-pseudo-cancel] { background: #3b2a26; border-color: #9d6b5b; }
 .go-pseudo-dialog :focus-visible { outline: 2px solid #9acbb7; outline-offset: 3px; }
 .go-pseudo-dialog button:disabled { opacity: .55; cursor: wait; }
@@ -19,3 +14,79 @@ dialog.go-pseudo-dialog .go-pseudo-next [data-pseudo-place]{font-weight:600}
 dialog.go-pseudo-dialog .go-pseudo-next a.go-pseudo-details,
 dialog.go-pseudo-dialog .go-pseudo-next a.go-pseudo-details:visited{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 12px;border:1px solid #C8F135;border-radius:10px;background:#C8F135;color:#0D0D0D;font:700 .9rem/1.4 Inter,system-ui,sans-serif;text-decoration:none;text-align:center}
 dialog.go-pseudo-dialog .go-pseudo-next a.go-pseudo-details:focus-visible{outline:2px solid #C8F135;outline-offset:3px}
+
+html:has(.go-pseudo-dialog[open]) { overflow: hidden; }
+dialog.go-pseudo-dialog {
+  position: fixed;
+  inset: var(--visible-top, 0px) 0 auto;
+  transform: translateY(calc(var(--visible-height, 100dvh) / 2 - 50%));
+  margin: 0 auto;
+  width: min(460px, calc(100% - 20px));
+  max-width: none;
+  max-height: calc(var(--visible-height, 100dvh) - 24px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #58666b;
+  border-radius: 18px;
+  padding: clamp(12px, 3.6vw, 18px);
+  background: #0c211f;
+  color: #f6faf8;
+  font: 400 .86rem/1.38 var(--font-body, Inter, sans-serif);
+  overflow-wrap: anywhere;
+}
+.go-pseudo-dialog .go-pseudo-close {
+  display: grid;
+  place-items: center;
+  inset: 6px 6px auto auto;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: #ffffff12;
+  border-radius: 50%;
+  color: #fff;
+}
+.go-pseudo-dialog :is(h2,h3,p,ul) { margin: 0; }
+.go-pseudo-dialog h2 { font: 700 1.28rem/1.2 var(--font-body); margin: 12px 0 8px; }
+.go-pseudo-dialog :is(.go-pseudo-brand,.go-pseudo-route,h3,.go-pseudo-or,[data-pseudo-submit]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.go-pseudo-dialog svg { flex: none; }
+.go-pseudo-brand { font-size: 1rem; font-weight: 700; }
+.go-pseudo-route { color: #d5e7df; margin-bottom: 12px; }
+.go-pseudo-route strong { color: white; font-size: .96rem; }
+.go-pseudo-dialog :is(form,section) {
+  padding: 13px;
+  border-radius: 13px;
+  border: 1px solid #82978a66;
+  background: #ffffff08;
+}
+.go-pseudo-dialog form { background: #245b5d40; border-color: #4d8d86; }
+.go-pseudo-dialog h3 { font: 700 1rem/1.25 var(--font-body); color: #c1eee2; }
+.go-pseudo-brand svg, .go-pseudo-dialog h3 svg { color: #92ecdb; }
+.go-pseudo-dialog form h3 svg { fill: currentColor; }
+.go-pseudo-dialog h3 + p { color: #d5e7df; margin: 4px 0 10px; }
+.go-pseudo-dialog label { display: block; font-weight: 600; margin-bottom: 4px; }
+.go-pseudo-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+.go-pseudo-dialog .go-pseudo-row input { min-width: 0; background: #102b29; border-color: #9acbb7; padding: 9px; min-height: 44px; }
+.go-pseudo-row input::placeholder { color: #bbc9c1; }
+.go-pseudo-dialog [data-pseudo-submit] { justify-content: center; margin: 0; min-height: 44px; padding: 9px 12px; background: #116c69; }
+.go-pseudo-dialog small { display: block; margin-top: 6px; font-size: .78rem; color: #d5e7df; font-style: italic; }
+.go-pseudo-dialog [data-pseudo-message]:not(:empty) { margin: 10px 0; }
+.go-pseudo-or { margin: 10px 6px; font-weight: 700; font-size: .8rem; }
+.go-pseudo-or::before,.go-pseudo-or::after { content: ""; height: 1px; background: #82978a; flex: 1; }
+.go-pseudo-dialog ul { padding: 0; list-style: none; }
+.go-pseudo-dialog li { margin-top: 4px; }
+.go-pseudo-dialog li::before { content: "✓"; color: #92ecdb; font-weight: 700; margin-right: 8px; }
+.go-pseudo-dialog [data-auth-mode=signup] { background: transparent; border-color: #9acbb7; min-height: 44px; padding: 9px; }
+.go-pseudo-footer { text-align: center; color: #bbc9c1; }
+.go-pseudo-footer button[data-auth-mode] { display: inline-block; margin: 0; width: auto; padding: 6px 2px; border: 0; background: transparent; color: #b4f1df; text-decoration: underline; }
+.go-pseudo-dialog button:hover { background-color: #245b5d; }
+@media (max-width: 374px) {
+  .go-pseudo-row { grid-template-columns: 1fr; }
+  .go-pseudo-dialog :is(form,section) { padding: 10px; }
+}

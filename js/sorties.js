@@ -150,7 +150,8 @@
       assigned_team_rider_id: row.assigned_team_rider_id || null,
       teamRiderPseudo:        teamRiderDisplayName(row.team_rider),
       // CORRECTION 3 : meetTime = heure RDV, rideTime = heure départ
-      meetTime:       String(fc.meetTime || fc.rideTime || ""),
+      departureTime: String(fc.startTime || fc.rideTime || ""),
+      meetTime: String(fc.meetTime || fc.rideTime || ""),
       km:             km,
       dplus:          dplus,
       duration:       fc.estimatedDurationHm || fc.estimated_duration_hm || null,
@@ -396,6 +397,7 @@ async function fetchSorties() {
       type:         s.type,
       place:        s.place,
       date:         s.date,
+      departureTime: s.departureTime,
       meetTime:     s.meetTime,
       km:           s.km,
       dplus:        s.dplus,

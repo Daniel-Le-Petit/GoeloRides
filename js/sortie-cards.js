@@ -202,7 +202,7 @@
 
     var guestJoined = global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id);
     if ((role === "visitor" || guestJoined) && !isSortiePassed(card)) {
-      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Rejoindre') + '</button>');
+      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Rejoindre') + '</button>');
     } else if (role === "user" && !joined && !isSortiePassed(card)) {
       parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">Rejoindre</a>');
     }
@@ -479,6 +479,7 @@
       })(),
       place: fc.meetPlace || fc.meet_place || "Devant le Kasino",
       date: date,
+      departureTime: fc.startTime || fc.rideTime || "",
       meetTime: time,
       km: km,
       dplus: dplus,
