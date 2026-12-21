@@ -4432,10 +4432,13 @@
   <link rel="stylesheet" href="css/immersion.css?v=1">
   <style>
     .gr-hero-content a.gr-cafe-link {
-      display:inline-flex; align-items:center; gap:9px; min-height:44px;
+      display:flex; width:fit-content; align-self:flex-start; align-items:center; gap:9px; min-height:44px;
       color:white !important; font:600 1rem var(--im-font); text-decoration:none;
       margin-bottom:16px; text-shadow:0 1px 5px #000;
     }
+    .gr-cafe-link svg:first-child, .gr-upcoming__title-icon { width:25px; text-align:center; }
+    #gr-upcoming-title { gap:9px; }
+    #gr-upcoming-title::before { content:none; }
     .gr-cafe-link svg, #gr-upcoming-rides .home-trace svg { color:var(--im-accent); }
     .gr-cafe-link svg:last-child { transform:rotate(-45deg); }
     #gr-upcoming-rides a.home-trace {
@@ -4539,7 +4542,7 @@
         Café du Goëlo
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
       </a>
-      <a href="sprint.html" class="gr-cafe-link" style="margin-left:12px">
+      <a href="sprint.html" class="gr-cafe-link">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transform:none"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M10 8v8l6-4z"/></svg>
         Jouer au Sprint
       </a>
