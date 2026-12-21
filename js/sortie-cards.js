@@ -181,7 +181,7 @@
     return card.date < now;
   }
 
-  /** Boutons principaux en haut à droite (Voir · Rejoindre). */
+  /** Boutons principaux en haut à droite (Voir · Je participe!). */
   function buildTopActions(card, opts) {
     opts = opts || {};
     var role = getUserRole();
@@ -202,9 +202,9 @@
 
     var guestJoined = global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id);
     if ((role === "visitor" || guestJoined) && !isSortiePassed(card)) {
-      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Rejoindre') + '</button>');
+      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Je participe!') + '</button>');
     } else if (role === "user" && !joined && !isSortiePassed(card)) {
-      parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">Rejoindre</a>');
+      parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">Je participe!</a>');
     }
 
     return parts.join("");
