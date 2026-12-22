@@ -4476,8 +4476,15 @@
     }
     #gr-upcoming-rides .go-sc-card__place-lines { display:block; font-size:clamp(.75rem,3.35vw,.83rem); }
     #gr-upcoming-rides .go-sc-card__place-lines p { display:inline; font-size:inherit; margin:0; }
-    #gr-upcoming-rides .go-sc-card__meet { white-space:nowrap; }
-    #gr-upcoming-rides .go-sc-card__meet::before { content:" · "; }
+    #gr-upcoming-rides .go-sc-card {
+      background:#191c1f!important; border:1px solid #353b40;
+    }
+    #gr-upcoming-rides .go-sc-card__bg,
+    #gr-upcoming-rides .go-sc-card__shade,
+    #gr-upcoming-rides .go-sc-card__place-lines .go-sc-card__meet { display:none; }
+    #gr-upcoming-rides .go-sc-card__place-lines .go-sc-card__place { font-size:.9rem; }
+    #gr-upcoming-rides .go-sc-card__inner { gap:12px; }
+    #gr-upcoming-rides .go-sc-card__title { margin:0; line-height:1.18; }
     #gr-home-album .gr-home-album__heading { color:#fff; }
     #gr-home-album .gr-home-album__caption, #gr-home-album .gr-home-album__actions[hidden] { display:none; }
     #gr-home-album .home-album-tile { position:relative; }
