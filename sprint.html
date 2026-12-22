@@ -205,6 +205,51 @@ button:disabled{opacity:.7}
  .running #turn:not(:empty),.running #slope{top:29%;font-size:11px;padding:4px}
  .running #power{top:37%;font-size:10px;padding:4px}
 }
+/* Tableaux de course */
+:root{--acid:#ccff31;--ink:#090a0b;--panel:#16181a;--silver:#e3e9ed}
+#board,#challenge{background:var(--panel);padding:12px;border:1px solid #49515a;border-radius:12px}
+#board form,#challenge form{float:right;margin-left:6px}
+#board form button,#challenge form button{background:#242b31;padding:8px 10px;font-size:13px}
+#profile #club,#board h2,#challenge h2{
+ display:flex;align-items:center;gap:12px;background:var(--acid);color:var(--ink);
+ margin:0;padding:0 10px 0 0;border-radius:0;font:italic 1000 17px/1 Arial,sans-serif;
+ letter-spacing:-.4px;text-transform:uppercase;min-height:36px
+}
+#profile #club[hidden]{display:none}
+#profile #club:before,#board h2:before,#challenge h2:before{
+ content:"";align-self:stretch;flex:none;width:39px;
+ background:repeating-conic-gradient(var(--ink) 0 25%,white 0 50%) 0 0/14px 14px;
+ clip-path:polygon(0 0,74% 0,100% 50%,74% 100%,0 100%)
+}
+#profile #club:after{content:"›";margin-left:auto;font:900 24px/1 Arial}
+#profile #club{font-size:clamp(13px,4vw,16px);min-height:32px}
+#board h2,#challenge h2{margin-bottom:10px}
+#leaders,#ranking{background:var(--panel);scrollbar-width:thin;scrollbar-color:#8795a1 var(--panel)}
+#ranking{max-height:42dvh;overflow:auto;clear:both}
+#leaders table,#ranking table,#challenge table{border-collapse:separate;border-spacing:0 2px;font-variant-numeric:tabular-nums}
+:is(#leaders,#ranking,#challenge) th{
+ position:sticky;top:0;background:#28333c;color:#e3e9ed;z-index:1;
+ padding:5px;font:800 10px Arial;text-transform:uppercase;letter-spacing:.4px
+}
+:is(#leaders,#ranking,#challenge) td{
+ border:0;background:linear-gradient(110deg,#142c40,#081622);color:white;
+ padding:9px 6px;font:900 15px/1.1 Arial;font-variant-numeric:tabular-nums
+}
+:is(#leaders,#ranking,#challenge) :is(td,th):first-child{text-align:center;width:12%}
+:is(#leaders,#ranking,#challenge) td:first-child{background:var(--silver);color:var(--ink);font-style:italic}
+:is(#leaders,#ranking,#challenge) td:nth-child(2){text-transform:uppercase;padding-left:10px;letter-spacing:-.25px}
+:is(#leaders,#ranking,#challenge) td:nth-child(3){background:#081622;color:#bdcbd3;font-size:13px}
+:is(#leaders,#ranking,#challenge) td:last-child{background:var(--acid);color:var(--ink);white-space:nowrap;font-style:italic}
+:is(#leaders,#ranking,#challenge) :is(th,td):last-child{width:24%;text-align:center}
+:is(#leaders,#ranking,#challenge) .mine td{background:var(--acid);color:var(--ink)}
+:is(#leaders,#ranking,#challenge) .mine td:last-child{background:var(--ink);color:var(--acid)}
+:is(#leaders,#ranking,#challenge) .mine td:nth-child(2){background:linear-gradient(45deg,var(--ink) 50%,transparent 51%) left top/8px 50% no-repeat,linear-gradient(135deg,var(--ink) 50%,transparent 51%) left bottom/8px 50% no-repeat,var(--acid);padding-left:14px}
+#leaders td{font-size:14px;padding:6px}
+#board #target{background:var(--silver);color:var(--ink);text-align:left;border-left:6px solid var(--acid);padding:9px;font-weight:800}
+#board p{color:#bacad5;font-size:12px}
+@media(min-height:760px){#leaders{max-height:169px}}
+@media(max-height:610px){#leaders td{padding-block:3px}#leaders th{padding-block:3px}}
+@media(max-width:365px){#board,#challenge{padding:8px}#board h2,#challenge h2{font-size:14px;gap:6px}#ranking td,#challenge td{font-size:13px}}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
@@ -235,7 +280,9 @@ button:disabled{opacity:.7}
 </dialog>
 <dialog id="board" aria-labelledby="heading">
  <form method="dialog"><button>Fermer</button></form>
- <h2 id="heading">Sprint du Goëlo</h2>
+ <h2 id="heading">Classement général</h2>
+ <div id="ranking"><table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="table"></tbody></table></div>
+ <div id="target"></div><div id="refresh" role="status"></div>
  <p>Points cumulés sur les trois difficultés depuis le lancement du classement. À égalité de points, le rang est partagé.</p>
  <div id="stats" aria-live="polite">
   <div><span id="rankLabel">Rang général</span><strong id="standing"></strong></div>
@@ -244,8 +291,6 @@ button:disabled{opacity:.7}
   <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
   <div>🚧 Plots renversés<strong id="blocks"></strong></div>
  </div>
- <div id="target"></div><div id="refresh" role="status"></div>
- <table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="table"></tbody></table>
 </dialog>
 <script src="js/goelo-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
@@ -969,7 +1014,7 @@ function renderBoard(result){
  $('#first').replaceChildren(...Array.from($('#table').rows,row=>row.cloneNode(true)))
  $('#empty').hidden=rows.length>0
  $('#empty').textContent='Aucun joueur classé pour le moment.'
- clubButton.textContent='Classement'+(me?' · #'+me.pos+' sur '+rows.length:'')+'  ›'
+ clubButton.textContent='Classement'+(me?' · #'+me.pos+' sur '+rows.length:'')
 }
 clubButton.onclick=async()=>{
  dialog.showModal()
