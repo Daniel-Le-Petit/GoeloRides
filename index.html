@@ -4484,18 +4484,22 @@
     #gr-upcoming-rides .go-sc-card__place-lines .go-sc-card__place { font-size:.9rem; }
     #gr-upcoming-rides .go-sc-card__inner { gap:12px; }
     #gr-upcoming-rides .go-sc-card__title { margin:0; line-height:1.18; }
-    #gr-home-album .gr-home-album__heading { color:#fff; }
-    #gr-home-album .gr-home-album__caption, #gr-home-album .gr-home-album__actions[hidden] { display:none; }
-    #gr-home-album .home-album-tile { position:relative; }
-    #gr-home-album .home-album-tile .gr-home-album__caption {
-      position:absolute; inset:0; display:grid; place-content:center; text-align:center;
-      color:white; background:#071014b8; font:600 .9rem var(--im-font);
+    #gr-home-album .gr-home-album__heading {color:white;margin-bottom:12px}
+    #gr-home-album a.gr-home-album__photo {position:relative;border-radius:12px}
+    #gr-home-album a.gr-home-album__photo img {height:clamp(190px,52vw,420px)}
+    #gr-home-album .gr-home-album__caption {
+      position:absolute;inset:auto 0 0;padding:40px 14px 14px;
+      background:linear-gradient(transparent,#030a10ed);color:white;
+      font:600 1rem/1.3 var(--im-font);overflow-wrap:anywhere;
     }
-    #gr-home-album .home-album-tile .gr-home-album__caption::before { content:"→"; transform:rotate(-45deg); font:1.5rem Arial,sans-serif; }
+    #gr-home-album .gr-home-album__actions {margin-top:6px;justify-content:center}
+    #gr-home-album .gr-home-album__actions a.gr-home-album__gallery {
+      background:transparent;border:none;color:var(--im-accent);padding:8px;
+    }
+    #gr-home-album .gr-home-album__gallery::after {content:"→";margin-left:8px}
     @media(max-width:374px){
       #gr-upcoming-rides .go-sc-card__place-lines { letter-spacing:-.04em; font-size:.72rem; }
     }
-    @media(max-width:768px){ #gr-home-album a.gr-home-album__photo img { height:80px; } }
     @media screen and (min-width: 1024px) {
       .app-main--home .gr-hero-content {
         max-width: 100rem;
@@ -4610,11 +4614,10 @@
         </a>
       </div>
       <section id="gr-home-album" class="gr-home-album" aria-labelledby="gr-home-album-title" hidden>
-        <h2 id="gr-home-album-title" class="gr-home-album__heading">Dans la roue du groupe</h2>
-        <p class="gr-home-album__intro">Des paysages, des rencontres et le plaisir de rouler ensemble.</p>
+        <h2 id="gr-home-album-title" class="gr-home-album__heading">En images</h2>
         <div id="gr-home-album-photos" class="gr-home-album__photos"></div>
         <div class="gr-home-album__actions">
-          <a href="dans-la-roue.html" class="gr-home-album__gallery" data-home-album-gallery>Voir l’album</a>
+          <a href="dans-la-roue.html" class="gr-home-album__gallery" data-home-album-gallery>Voir toutes les photos</a>
         </div>
       </section>
       <aside class="gr-hero-poll" aria-labelledby="gr-poll-heading" data-no-swipe-nav hidden>
@@ -5111,6 +5114,6 @@
 
 
 <script src="js/goelo-feature-tracking.js?v=sprint-1" defer></script>
-<script src="js/home-album.js?v=home-sport" defer></script>
+<script src="js/home-album.js?v=single-photo" defer></script>
 </body>
 </html>

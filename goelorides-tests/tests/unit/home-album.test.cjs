@@ -23,12 +23,21 @@ test('les brouillons, URL externes et autres espaces de stockage ne sont jamais 
  assert.equal(result.length,1);assert.equal(result[0].albumId,'valid');
 });
 test('rendu limité aux albums publiés avec liens vers leur album et titres en texte',async()=>{
- const a=app([{id:'one',title:'<img src=x onerror=alert(1)>',published:true,photos:[photo(1),photo(2)]}]);await a.c.GoeloHomeAlbum.load();assert.equal(a.section.hidden,false);assert.equal(a.grid.childElementCount,2);assert.equal(a.grid.children[0].href,'dans-la-roue.html#album-one');assert.equal(a.grid.children[0].children[1].textContent,'<img src=x onerror=alert(1)>');assert.equal(a.grid.children[0].children.length,2);assert.equal(a.grid.children[0].children[0].loading,'lazy');assert(a.requests[0].url.includes('published=eq.true'));assert(a.requests[0].url.includes('limit=6'));
+ const a=app([{id:'one',title:'<img src=x onerror=alert(1)>',published:true,photos:[photo(1),photo(2)]}]);await a.c.GoeloHomeAlbum.load();assert.equal(a.section.hidden,false);assert.equal(a.grid.childElementCount,1);assert.equal(a.grid.children[0].href,'dans-la-roue.html#album-one');assert.equal(a.grid.children[0].children[1].textContent,'<img src=x onerror=alert(1)>');assert.equal(a.grid.children[0].children.length,2);assert.equal(a.grid.children[0].children[0].loading,'lazy');assert(a.requests[0].url.includes('published=eq.true'));assert(a.requests[0].url.includes('limit=6'));
 });
 test('section masquée sans photos, en cas de panne et si toutes les images sont indisponibles',async()=>{
  for(const [rows,options] of [[[],{}],[{unexpected:true},{}],[[],{error:true}],[[],{network:true}]]){const a=app(rows,options);await a.c.GoeloHomeAlbum.load();assert.equal(a.section.hidden,true);}
  const a=app([{id:'one',published:true,photos:[photo(1)]}]);await a.c.GoeloHomeAlbum.load();a.grid.children[0].children[0].events.error();assert.equal(a.grid.childElementCount,0);assert.equal(a.section.hidden,true);
 });
 test('le bloc vient après les sorties et conserve uniquement l’accès à l’album',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.indexOf('id="gr-upcoming-rides"')<html.indexOf('id="gr-home-album"'));assert(html.indexOf('id="gr-home-album"')<html.indexOf('<aside class="gr-hero-poll"'));assert(!html.includes('data-home-album-rides'));assert.match(html,/data-home-album-gallery>Voir l’album/);
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.indexOf('id="gr-upcoming-rides"')<html.indexOf('id="gr-home-album"'));assert(html.indexOf('id="gr-home-album"')<html.indexOf('<aside class="gr-hero-poll"'));assert(!html.includes('data-home-album-rides'));assert.match(html,/data-home-album-gallery>Voir toutes les photos/);
+});
+
+test('une seule photo à la fois, avec repli sur le prochain album',async()=>{
+ const a=app([{id:'recent',published:true,photos:[photo(1)]},{id:'ancien',published:true,photos:[photo(2)]}]);
+ await a.c.GoeloHomeAlbum.load();
+ assert.equal(a.grid.children[0].href,'dans-la-roue.html#album-recent');
+ a.grid.children[0].children[0].events.error();
+ assert.equal(a.grid.childElementCount,1);
+ assert.equal(a.grid.children[0].href,'dans-la-roue.html#album-ancien');
 });

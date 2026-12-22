@@ -20,30 +20,26 @@
   section.hidden=true;
   var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},8000);
   try{
-   var response=await global.fetch(c.SUPABASE_URL+'/rest/v1/ride_albums?select=id,title,ride_date,photos,published&published=eq.true&order=ride_date.desc,id.desc&limit=6',{headers:{apikey:c.SUPABASE_ANON_KEY,Authorization:'Bearer '+c.SUPABASE_ANON_KEY},signal:controller.signal});
+   var response=await global.fetch(c.SUPABASE_URL+'/rest/v1/ride_albums?select=id,title,ride_date,photos,published&published=eq.true&order=ride_date.desc.nullslast,id.desc&limit=6',{headers:{apikey:c.SUPABASE_ANON_KEY,Authorization:'Bearer '+c.SUPABASE_ANON_KEY},signal:controller.signal});
    if(!response.ok)throw Error('unavailable');var data=await response.json();if(!Array.isArray(data))throw Error('format');
    var photos=selectPhotos(data,c.SUPABASE_URL);grid.replaceChildren();
-   function update(){grid.dataset.photoCount=String(grid.childElementCount);section.hidden=grid.childElementCount===0;}
-   photos.forEach(function(photo){
+   function showPhoto(index){
+    var photo=photos[index];
+    if(!photo){section.hidden=true;return;}
     var link=document.createElement('a'),image=document.createElement('img'),caption=document.createElement('span');
     link.className='gr-home-album__photo';link.href='dans-la-roue.html#album-'+encodeURIComponent(photo.albumId);link.setAttribute('data-home-album-photo','');link.setAttribute('aria-label','Voir l’album : '+photo.title);
     image.src=photo.url;image.alt='';image.loading='lazy';image.decoding='async';image.width=480;image.height=320;
     caption.className='gr-home-album__caption';caption.textContent=photo.title;
-    image.addEventListener('error',function(){link.remove();update();});link.append(image,caption);grid.append(link);
-   });
-   var gallery=section.querySelector('[data-home-album-gallery]');
-   if(gallery && grid.childElementCount===3){
-    var tile=grid.lastElementChild;
-    tile.href=gallery.href;
-    tile.setAttribute('aria-label','Voir l’album');
-    tile.removeAttribute('data-home-album-photo');
-    tile.setAttribute('data-home-album-gallery','');
-    tile.classList.add('home-album-tile');
-    tile.lastElementChild.textContent='Album';
-    gallery.parentElement.hidden=true;
-    tile.firstElementChild.addEventListener('error',function(){gallery.parentElement.hidden=false;});
+    image.addEventListener('error',function(){
+     link.remove();
+     showPhoto(index+1);
+    },{once:true});
+    link.append(image,caption);
+    grid.append(link);
+    grid.dataset.photoCount='1';
+    section.hidden=false;
    }
-   update();
+   showPhoto(0);
   }catch(_){section.hidden=true;}finally{clearTimeout(timer);}
  }
  global.GoeloHomeAlbum={selectPhotos:selectPhotos,load:load};
