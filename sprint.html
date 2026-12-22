@@ -138,12 +138,26 @@ button:disabled{opacity:.7}
 .running #turn:not(:empty){display:block;position:absolute;top:31%;left:4%;background:#d8ff3f;color:#092438;border-radius:20px;padding:6px 10px;font:bold 13px Arial}
 .running :is(#place,#turn,#slope){pointer-events:none}
 @media(max-height:600px){.running #turn:not(:empty){top:33%}}
+
+#daily,#raceDay{background:#d8ff3f;color:#092438;padding:8px 12px;border:0}
+#daily{width:100%;margin-bottom:8px}
+#challenge{background:#092438;color:white;border:1px solid #7996a7;border-radius:20px;width:min(94%,440px);max-height:88dvh}
+#challenge::backdrop{background:#031321d9}
+#challenge p{display:block;margin:10px 0}
+#challenge form{float:right}
+#challenge h2{color:#dcff52;margin:8px 0 18px;font-size:19px}
+#raceDay{width:100%;margin-top:12px}
+#power{display:none}
+.running #power{display:flex;position:absolute;top:37%;left:4%;gap:6px;align-items:center;font:bold 12px Arial;background:#092438e6;padding:6px 10px;border-radius:20px;pointer-events:none}
+#energy{width:58px;accent-color:#d8ff3f}
+@media(max-height:600px){.running #power{top:43%}}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
 <header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
 <section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT <em>DU GOËLO</em></h1>
 <div id="profile">
+ <button id="daily" hidden>⏱ Défi du jour · 500 m</button>
  <div id="preview">
   <h2>🏆 Classement général</h2>
   <div id="leaders" tabindex="0"><table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="first"></tbody></table></div>
@@ -164,8 +178,16 @@ button:disabled{opacity:.7}
  <a id="login" hidden href="sprint.html">Classement indisponible · Réessayer</a>
 </div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<span id="turn"></span><span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Touche à gauche ou à droite · ↑ accélérer · ↓ freiner</p></footer>
+<div id="power"><progress id="energy" max="100" value="100" aria-label="Endurance"></progress><span id="effort"></span></div><span id="turn"></span><span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Touche à gauche ou à droite · ↑ accélérer · ↓ freiner</p></footer>
 </main>
+<dialog id="challenge">
+ <form method="dialog"><button>Fermer</button></form>
+ <h2 id="day">Défi du jour</h2>
+ <p>500 m · Sportif · 1 turbo. Même parcours et même météo pour tous. Seul ton meilleur temps compte jusqu’à minuit, heure de Paris.</p>
+ <p>Le chrono serveur inclut les pauses et le délai réseau. Glisse vers le bas avant les épingles. Reste derrière un rival pour récupérer.</p>
+ <table><thead><tr><th>Rang</th><th>Pseudo</th><th>Essais</th><th>Temps</th></tr></thead><tbody id="times"></tbody></table>
+ <p id="dayStatus"></p><button id="raceDay">Lancer le défi →</button>
+</dialog>
 <dialog id="board" aria-labelledby="heading">
  <form method="dialog"><button>Fermer</button></form>
  <h2 id="heading">Sprint du Goëlo</h2>
@@ -226,6 +248,7 @@ function listPlayers(){
 pseudo.oninput=()=>{pseudo.setCustomValidity('');loadPlayer()}
 listPlayers()
 function selectLevel(i){
+ restoreCourse()
  level=levels[i];data.selected=i
  progress=data.races[i]??={stage:1,points:0,bank:1}
  message.textContent=''
@@ -358,7 +381,7 @@ function buildCourse(){
  const span=(lengthM-55)/n
  bends=Array.from({length:n},(_,i)=>{
   const start=32+i*span
-  return {start,end:start+span*.68,dir:pattern[(i+progress.stage-1)%pattern.length]}
+  return {sharp:i%3===1,checked:false,start,end:start+span*.68,dir:pattern[(i+progress.stage-1)%pattern.length]}
  })
  // Integrate the centreline at one-metre intervals for the camera and riders.
  heights=[0];offsets=[0];heading=[0]
@@ -461,7 +484,8 @@ function item(o){
  c.save();c.translate(X(o.l,p),Y(p));c.scale(k,k)
  c.lineJoin=c.lineCap='round'
  rect(-24,-5,48,8,'#09182888')
- if(o.type==='star'){
+ if(['hole','gravel','tractor'].includes(o.type))hazard(o)
+ else if(o.type==='star'){
   dot(0,-20,24,'#ed8f0b');dot(0,-21,21,'#ffdb34')
   const pts=[]
   for(let i=0;i<10;i++){
@@ -489,6 +513,88 @@ function item(o){
  c.restore()
 }
 const turbo=$('#turbo')
+let daily=false,seed=1,weather=0,energy=100,drafting=false,startedAt=0,previousPlace=0
+const skies=['Soleil','Pluie','Vent de face','Brume']
+function random(){
+ seed=(Math.imul(seed,1664525)+1013904223)>>>0
+ return seed/4294967296
+}
+function conditions(){
+ if(weather===1){
+  c.strokeStyle='#cbe9ff77';c.lineWidth=1;c.beginPath()
+  for(let i=0;i<95;i++){
+   const x=(i*173+clock*120)%W,h=(i*89+clock*620)%H
+   c.moveTo(x,h);c.lineTo(x+4,h+14)
+  }
+  c.stroke()
+ }else if(weather===3){
+  rect(0,0,W,y,grad(0,y,'#e1eff433','#dce9eff5','#f2faff00'))
+ }else if(weather===2){
+  for(let i=0;i<15;i++){
+   const x=(i*173)%W,h=(i*87+clock*310)%H
+   rect(x,h,1,24,'#ffffff55')
+  }
+ }
+}
+function hazard(o){
+ if(o.type==='tractor'){
+  for(const x of [-21,21]){
+   rect(x-7,-39,14,39,ink)
+   for(let j=0;j<4;j++)rect(x-6,-35+9*j,12,3,'#647785')
+  }
+  rect(-19,-62,38,53,'#378121');rect(-14,-58,28,21,'#bdeeff')
+  rect(-24,-67,48,7,'#92d14a');rect(-25,-36,50,12,'#72b638')
+  for(const x of [-19,19])dot(x,-29,4,'#ff4328')
+  path('#ffaf3a',0,0,-34,11,-15,-11,-15)
+ }else if(o.type==='hole'){
+  c.beginPath();c.ellipse(0,-6,30,11,0,0,Math.PI*2)
+  c.fillStyle='#061322';c.fill();c.strokeStyle='#d5bc8e';c.lineWidth=3;c.stroke()
+ }else{
+  for(let j=0;j<18;j++)dot((j*19)%54-27,-(j*7)%23,3+j%3,j%2?'#e7d2ab':'#b99b78')
+ }
+}
+const challenge=$('#challenge')
+const formatTime=ms=>(ms/1000).toFixed(2).replace('.',',')+' s'
+async function dailyRpc(args){
+ const {data:result,error}=await client.rpc('sprint_daily',{...args,alias_name:normalize(pseudo.value),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
+ if(error||!result)throw error||Error('Défi indisponible')
+ return result
+}
+function showDay(result){
+ $('#day').textContent='Défi du '+result.day.split('-').reverse().join('/')
+ $('#times').replaceChildren()
+ for(const row of result.daily){
+  const tr=document.createElement('tr')
+  if(row.me)tr.className='mine'
+  for(const value of [row.pos,row.name+(row.me?' · toi':''),row.attempts,formatTime(row.best_ms)]){
+   const td=document.createElement('td')
+   td.textContent=value;tr.append(td)
+  }
+  $('#times').append(tr)
+ }
+ $('#dayStatus').textContent=result.daily.length?'':'À toi de signer le premier temps !'
+}
+async function openDay(){
+ challenge.showModal()
+ $('#dayStatus').textContent='Chargement…'
+ $('#raceDay').disabled=true
+ try{
+  showDay(await dailyRpc({action:'board'}))
+  $('#raceDay').disabled=false
+ }catch{$('#dayStatus').textContent='Défi indisponible. Réessaie dans un instant.'}
+}
+$('#daily').onclick=openDay
+$('#raceDay').onclick=()=>{
+ challenge.close()
+ if(!normalize(pseudo.value)){pseudo.focus();pseudo.setCustomValidity('Entre ton pseudo avant le défi.');pseudo.reportValidity();return}
+ daily=true
+ play()
+}
+function restoreCourse(){
+ if(!daily)return
+ daily=false;startPlace=previousPlace;level=levels[data.selected];progress=data.races[data.selected]
+}
+
 let brakeTime=0,turboStart=0
 let riders=[],lengthM=0,bonus=0,stock=0,notice='',timer=0
 function rank(){return 1+riders.filter(r=>r.m>distance).length}
@@ -504,16 +610,25 @@ function activate(){
 }
 turbo.onclick=activate
 async function play(){
- if(busy||dialog.open||mode==='run')return
- if(performance.now()<blocked)return
+ if(mode==="over"&&daily){if(!busy)home.click();return}
+ if(busy||challenge.open||dialog.open||mode==='run')return
+ if(mode!=='ready'&&performance.now()<blocked)return
  message.textContent=''
  if(!normalize(pseudo.value)){pseudo.setCustomValidity('Saisis ton pseudo pour démarrer.');pseudo.reportValidity();return}
  if(board&&mode!=='paused'){
   lock(true)
   try{
-   ticket=(await rpc({action:'start',difficulty_id:data.selected})).ticket
+   const run=daily?await dailyRpc({action:'start'}):await rpc({action:'start',difficulty_id:data.selected})
+   ticket=run.ticket
+   seed=daily?Number(run.day.replaceAll('-','')):Math.floor(Math.random()*4294967296)
+   if(daily){
+    previousPlace=startPlace
+    startPlace=seed%4
+    level=levels[1];progress={stage:4,bank:1,points:0}
+   }
    if(!ticket)throw Error()
   }catch(error){
+   daily=false
    message.textContent=error.message==='alias_taken'?'Pseudo déjà pris. Choisis-en un autre.':
     error.message==='invalid_alias'?'Pseudo invalide. Évite @, < et >.':'Départ impossible. Vérifie ta connexion.'
    return
@@ -535,6 +650,10 @@ async function play(){
   $('#game').classList.remove('ready')
  }
  if(mode!=='paused'){
+  if(!board)seed=Date.now()>>>0
+  energy=100;startedAt=performance.now()
+  if(daily)seed=Math.imul(seed,2654435761)>>>0
+  weather=Math.floor(random()*4)
   counts={bananas:0,boosts:0,blocks:0}
   distance=lane=target=effect=bonus=timer=brakeTime=0
   speed=pace=level.base
@@ -542,7 +661,7 @@ async function play(){
   $('#turn').textContent=''
   buildCourse()
   stock=progress.bank
-  const offset=Math.floor(Math.random()*3)
+  const offset=Math.floor(random()*3)
   riders=Array.from({length:7},(_,i)=>({
    m:7+i*5,l:(i+offset)%3-1,
    kmh:level.max*(.57+i*.034+level.mult*.028+Math.min(.075,(progress.stage-1)*.008)),
@@ -578,19 +697,24 @@ function stop(end){
   progress.points+=prize+bonus
   progress.stage++;progress.bank=stock+reward
   save();best()
+  if(daily){
+   go.textContent='Retour au départ'
+   $('#score').textContent='Défi du jour · '+pos+'/8'
+   tip.textContent='500 m · '+skies[weather]
+  }
   if(ticket)finishClub(pos,bonus/(50*level.mult))
  }
  blocked=performance.now()+250
 }
 const home=$('#profileBack')
 home.onclick=()=>{home.hidden=true;loadPlayer()}
-pause.onclick=()=>stop(false);go.onclick=play
+pause.onclick=()=>stop(false);go.onclick=()=>{if(mode==='over'&&daily){home.click();return}play()}
 function steer(dx,dy){
  if(mode!=='run')return
  if(Math.abs(dx)>Math.abs(dy))target=Math.max(-1,Math.min(1,target+Math.sign(dx)))
  else{
   brakeTime=dy>0?1.5:0
-  if(dy>0&&effect>0)effect=0
+  if(dy>0){pace=Math.min(pace,level.max*.57);if(effect>0)effect=0}
   pace=Math.max(level.base*.55,Math.min(level.max,pace-Math.sign(dy)*6))
  }
 }
@@ -612,7 +736,7 @@ game.onpointermove=game.onpointerup=e=>{
 }
 game.onpointercancel=()=>gesture=null
 onkeydown=e=>{
- if(dialog.open)return
+ if(dialog.open||challenge.open)return
  if(e.target===pseudo){if(e.key==="Enter")play();return}
  if(e.code==='Space'&&mode==='run'){e.preventDefault();if(!e.repeat)activate();return}
  if(e.code==='Escape')stop(false)
@@ -635,7 +759,19 @@ function step(dt){
  const turning=bend&&distance>=bend.start
  const outside=turning&&lane*bend.dir<-.5
  const cornerSpeed=turning?1-(1-lane*bend.dir)*.15:1
- const desired=cornerSpeed*(effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1))
+ drafting=riders.some(r=>r.m>distance+1&&r.m<distance+9&&Math.abs(r.l-lane)<.5)
+ const drain=(speed/level.max)**2*2.7+slope*.58+(effect>0?3:0)
+ energy=Math.max(0,Math.min(100,energy+dt*((drafting?5:0)+(brakeTime?3:0)-drain)))
+ const limit=level.max*(weather===1?.60:.72)
+ if(turning&&bend.sharp&&!bend.checked){
+  bend.checked=true
+  if(speed>limit+1){
+   effect=-2.2;target=-bend.dir;speed*=.54
+   flash('Épingle trop rapide · sortie large')
+  }else flash('Épingle maîtrisée !')
+ }
+ const effort=(.65+.35*Math.min(1,energy/30))*(weather===2&&!drafting?.83:1)
+ const desired=effort*cornerSpeed*(effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1))
  speed+=(desired-speed)*Math.min(1,dt*6)
  let blockedByRider=false
  for(const r of riders){
@@ -648,12 +784,13 @@ function step(dt){
  }
  distance=Math.min(lengthM,distance+speed*dt/3.6)
  if(next<lengthM-5&&distance>=next-60){
-  const l=Math.floor(Math.random()*3)-1
-  objects.push({m:next,l,type:Math.random()<.5?'cone':'banana'})
-  objects.push({m:next,l:(l+2+Math.floor(Math.random()*2))%3-1,type:Math.random()<.2?'boost':'star'})
-  next+=level.gap*(1+Math.random()*.32)
+  const l=Math.floor(random()*3)-1
+  objects.push({m:next,l,type:['hole','gravel','tractor','cone','banana'][Math.floor(random()*5)]})
+  objects.push({m:next,l:(l+2+Math.floor(random()*2))%3-1,type:random()<.2?'boost':'star'})
+  next+=level.gap*(1+random()*.32)
  }
  for(const o of objects){
+  if(o.type==='tractor')o.m+=dt*2
   if(o.hit||o.m>distance)continue
   o.hit=true
   if(Math.abs(o.l-lane)>.48)continue
@@ -663,6 +800,12 @@ function step(dt){
    }
    if(o.type==='boost'){counts.boosts++;stock++;flash('+1 turbo')}
    else{bonus+=50*level.mult;flash('★ +'+50*level.mult+' pts')}
+  }else if(o.type==='tractor'){
+   speed=pace=level.base*.55;effect=-2.4;flash('Tracteur · dépasse-le sur une autre voie')
+  }else if(o.type==='hole'){
+   effect=-1.5;speed*=.55;flash('Nid-de-poule · choc')
+  }else if(o.type==='gravel'){
+   target=lane>0?0:1;effect=-1;flash('Gravillons · dérapage')
   }else if(effect<=0||o.type==='banana'){
    counts[o.type==='banana'?'bananas':'blocks']++
    if(o.type==='banana')pace=Math.min(level.base,pace)
@@ -672,13 +815,16 @@ function step(dt){
  }
  objects=objects.filter(o=>!o.hit)
  $('#score').textContent=rank()+'/8 · '+Math.ceil(lengthM-distance)+' m'
- $('#combo').textContent=Math.round(speed)+' km/h · +'+bonus+' pts · Étape '+progress.stage
+ $('#combo').textContent=Math.round(speed)+' km/h · +'+bonus+' pts · '+(daily?'Défi du jour':'Étape '+progress.stage)
+ $('#energy').value=energy
+ $('#effort').textContent=Math.round(energy)+' % · '+(drafting?'Aspiration':skies[weather])+(daily?' · '+formatTime(performance.now()-startedAt):'')
  const warning=bend&&bend.start-distance<=26
  $('#turn').textContent=warning?(bend.dir<0?'← Gauche':'Droite →')+(turning?'':' · '+Math.ceil(bend.start-distance)+' m'):''
+ if(warning&&bend.sharp&&!turning)$('#turn').textContent+=' · ↓ '+Math.floor(limit)
  $('#slope').textContent=slope>0?'Montée +'+slope+' %':slope<0?'Descente '+slope+' %':'Plat'
  turbo.textContent=effect>0?'⚡ '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
  turbo.disabled=effect>0||!stock
- tip.textContent=timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
+ tip.textContent=warning&&bend.sharp&&!turning?'Épingle · glisse ↓ pour freiner à '+Math.floor(limit)+' km/h':timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
  if(distance>=lengthM)stop(true)
 }
 function drawRace(){
@@ -711,6 +857,7 @@ function frame(now){
   item({m:6,l:-1,type:'boost'});item({m:6,l:1,type:'star'})
  }else drawRace()
  bike()
+ if(mode==='run')conditions()
  requestAnimationFrame(frame)
 }
 let deviceKey,client,member,board,ticket,busy=false
@@ -785,6 +932,7 @@ async function connect(){
    $('#players').replaceChildren()
    $('label[for=pseudo]').textContent='Pseudo public'
   }
+  $('#daily').hidden=false
   clubButton.hidden=false
   renderBoard(result)
   loadPlayer()
@@ -798,9 +946,16 @@ async function finishClub(place_no,stars){
  lock(true)
  message.textContent='Enregistrement…'
  try{
-  const result=await rpc({action:'finish',race_id:ticket,place_no,stars})
+  const result=await (daily?dailyRpc:rpc)({action:'finish',race_id:ticket,place_no,stars})
   renderBoard(result)
   const open=document.createElement('button')
+  if(daily){
+   const mine=result.daily.find(row=>row.me)
+   open.textContent='Défi · '+formatTime(result.elapsed)+' · Rang #'+mine.pos
+   open.onclick=()=>{showDay(result);challenge.showModal();$('#raceDay').disabled=true}
+   message.replaceChildren(open,document.createElement('br'),'Record du jour · '+formatTime(mine.best_ms))
+   return
+  }
   open.textContent=clubButton.textContent
   open.onclick=clubButton.onclick
   message.replaceChildren(open,document.createElement('br'),$('#goal').textContent)
