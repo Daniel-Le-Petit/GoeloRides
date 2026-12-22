@@ -49,11 +49,11 @@ test('les vues publiques et Ride Leader ordinaires ne montrent pas de lien admin
  for(const file of ['gestion-sorties.html','allrides.html','admin-sondages.html'])assert(read(file).includes('js/admin-dashboard-return.js?v=20261103'));
 });
 
-test('Activité est un hub de six liens, sans compteur, filtre, tableau ni module analytique',()=>{
- const html=read('admin-activite.html'),main=html.slice(html.indexOf('<div id="gtr-admin-panel"'),html.indexOf('</div><!-- /#gtr-admin-panel -->'));
- assert.equal((main.match(/class="activity-hub-card"/g)||[]).length,6);
- for(const token of ['id="act-dashboard"','id="act-export-btn"','id="act-period"','data-act-tab=','<table','<details'])assert(!main.includes(token));
- for(const script of ['goelo-admin-activity.js','goelo-activity.js','goelo-network-insights.js'])assert(!html.includes('src="js/'+script));
+test('Activité présente une synthèse et conserve les six outils avancés',()=>{
+ const html=read('admin-activite.html');
+ assert.equal((html.match(/class="activity-hub-card"/g)||[]).length,6);
+ for(const token of ['id="pulse-period"','id="pulse-detail"','class="pulse-more"','js/activity-overview.js'])assert(html.includes(token));
+ assert(!html.includes('id="act-export-btn"'));
 });
 test('chaque cadre ouvre une page dédiée avec une seule rubrique et ses retours',()=>{
  const pages={vue:'overview',parcours:'journeys',fonctionnalites:'features',reseaux:'networks',utilisateurs:'members',outils:'tools'};

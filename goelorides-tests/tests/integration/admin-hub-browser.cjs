@@ -13,12 +13,14 @@ const root=path.resolve(__dirname,'../../..');
    window.goeloGetSb=()=>({rpc:async(name,args)=>{adminCalls.push(name);
     if(name==='admin_participation_notifications_list')return {data:{ok:true,items:[],unread_count:0,device_enabled:false,service:{configured:false}}};
     if(name==='admin_home_alerts_list')return {data:[{route_id:'r1',title:'Boucle des falaises',date:'2099-04-13',departure:'09:00',group:'Groupe vert',visible:false}]};
+    if(name==='admin_activity_accounts')return {data:[{name:'Camille',login:new Date(Date.now()-3600000).toISOString(),events:['22222222-2222-4222-8222-222222222222']}]};
     if(name==='activity_admin_dashboard')return {data:{stats:{rides_active:1},events:[]}};
     if(name==='admin_activity_network_links')return {data:(args.p_event_ids||[]).map(event_id=>({event_id,network_key:'a'.repeat(64),period:new Date().toISOString().slice(0,7)}))};
     return {data:{ok:true}};
    },from:(table)=>{
     if(table==='rides')return {select:()=>({order:async()=>({data:[{id:'one',title:'Boucle du Goëlo',distance_km:45,elevation_gain:400},{id:'two',title:'Les falaises',distance_km:60,elevation_gain:600}]})})};
     adminCalls.push('history');const q={select:()=>q,gte:()=>q,lte:()=>q,order:()=>q,range:async()=>({data:[
+    ...(location.pathname==='/admin-activite.html'?['sprint','cafe'].map((feature,i)=>({id:'demo'+i,event_type:'RIDE_INFO_OPENED',created_at:new Date().toISOString(),metadata:{visitor_session_id:'browser-real',analytics_version:1,page:'home',feature,analytics_action:i?'exposed':'used',outcome:i?null:'clicked'}})):[]),
     {id:'11111111-1111-4111-8111-111111111111',event_type:'PAGE_PARCOURS_VIEWED',created_at:new Date(Date.now()-3600000).toISOString(),metadata:{visitor_session_id:'browser-real',actor_pseudo:'Camille'}},
     {id:'22222222-2222-4222-8222-222222222222',event_type:'PAGE_HOME_VIEWED',created_at:new Date().toISOString(),metadata:{visitor_session_id:'browser-real',actor_pseudo:'Camille'}}
    ]})};return q;}});
@@ -55,11 +57,20 @@ const root=path.resolve(__dirname,'../../..');
  await page.locator('.admin-quicklinks').getByRole('link',{name:/Alertes de l’accueil/}).click();await page.locator('.admin-ha-card').waitFor();assert(await page.locator('[data-alert-action=show]').isVisible());await overflow();await page.screenshot({path:'/tmp/admin-alertes-accueil-mobile.png',fullPage:true});
 
  await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-quicklinks').getByRole('link',{name:/Activité du site/}).click();
- await page.locator('.activity-hub-grid').waitFor();assert.equal(await page.locator('.activity-hub-card').count(),6);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);assert.equal(await page.locator('#act-dashboard,#act-export-btn,#act-period').count(),0);
+ await page.locator('.metric').first().waitFor();
+ assert.equal(await page.locator('.activity-hub-card').count(),6);
+ assert.deepEqual(await page.locator('.metric b').allTextContents(),['1','2','1','1']);
+ await page.locator('.metric').first().click();await page.locator('#pulse-body .pulse-row').click();
+ assert((await page.locator('#pulse-name').innerText()).includes('Camille'));
+ await page.keyboard.press('Escape');
+ await page.locator('.metric').last().click();await page.locator('#pulse-body .pulse-row').click();
+ assert((await page.locator('#pulse-name').innerText()).includes('Café'));
+ await page.locator('#pulse-detail button').first().click();
+ await page.locator('#pulse-period').selectOption('30');
  await overflow();await page.screenshot({path:'/tmp/admin-activite-mobile.png',fullPage:true});
  for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});await overflow();}
  await page.setViewportSize({width:390,height:844});
- await page.locator('.activity-hub-grid').getByRole('link',{name:/Vue d’ensemble/}).click();await page.getByRole('heading',{name:'Ce qui se passe sur le site'}).waitFor();assert.equal(await page.locator('[data-act-tab]').count(),0);
+ await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Vue d’ensemble/}).click();await page.getByRole('heading',{name:'Ce qui se passe sur le site'}).waitFor();assert.equal(await page.locator('[data-act-tab]').count(),0);
  await page.locator('#act-period').selectOption('7');await page.locator('[data-act-review-journeys=viewed]').click();await page.waitForURL('**/admin-activite-parcours.html?*');
  assert.equal(await page.locator('#act-period').inputValue(),'7');assert.equal(await page.locator('#act-journey-filter').inputValue(),'viewed');await page.locator('.act-visit-card').waitFor();
  const realCount=await page.locator('.act-visit-card').count(),realPanel=await page.locator('#act-analytics-panel').innerHTML();
@@ -71,12 +82,12 @@ const root=path.resolve(__dirname,'../../..');
  await page.screenshot({path:'/tmp/admin-album-demo-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Fermer le détail'}).click();assert(await page.locator('#act-session-detail').isHidden());assert.equal(await page.locator('#act-demo-album').getAttribute('aria-expanded'),'false');
 
- await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').waitFor();assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
- await page.locator('.activity-hub-grid').getByRole('link',{name:/Fonctionnalités/}).click();await page.getByRole('heading',{name:'Ce qui est vu et utilisé'}).waitFor();await overflow();
- await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Retours réseau/}).click();await page.getByRole('heading',{name:'Visites répétées depuis un même réseau'}).waitFor();
+ await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.metric').first().waitFor();
+ await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Fonctionnalités/}).click();await page.getByRole('heading',{name:'Ce qui est vu et utilisé'}).waitFor();await overflow();
+ await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Retours réseau/}).click();await page.getByRole('heading',{name:'Visites répétées depuis un même réseau'}).waitFor();
  await page.locator('[data-act-network]').click();await page.waitForURL('**/admin-activite-parcours.html?*');await page.locator('[data-act-clear-network]').waitFor();assert.equal(new URL(page.url()).searchParams.get('network'),'a'.repeat(64));
- await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Activité des utilisateurs/}).click();await page.locator('#act-member-category').waitFor();await overflow();
- await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Exporter et nettoyer/}).click();await page.locator('#act-export-btn').waitFor();assert.equal(await page.locator('#act-period,#act-analytics-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
+ await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Activité des utilisateurs/}).click();await page.locator('#act-member-category').waitFor();await overflow();
+ await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Exporter et nettoyer/}).click();await page.locator('#act-export-btn').waitFor();assert.equal(await page.locator('#act-period,#act-analytics-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
  await page.getByRole('link',{name:'Dashboard',exact:true}).click();await page.locator('.admin-hub-group').first().waitFor();
  await page.goto('http://admin.test/team-rider.html?leader=1');await page.locator('#dashboard').waitFor({state:'visible'});assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"],.tr-outings-create,[data-authorized-create-sortie]').count(),0);await overflow();
  await page.goto('about:blank');

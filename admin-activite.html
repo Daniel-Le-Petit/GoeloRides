@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/components/admin-participation-notifications.css?v=20261102">
   <link rel="stylesheet" href="css/pages/admin-activity-hub.css?v=20261103">
   <link rel="stylesheet" href="css/immersion.css?v=1">
+  <link rel="stylesheet" href="css/pages/activity-overview.css">
 </head>
 <body class="admin-dashboard">
 
@@ -51,7 +52,24 @@
   <div class="page">
 
     <a class="admin-page-return" href="admin.html">← Retour au Dashboard</a>
-    <header class="admin-hub-heading"><h1 class="page-title">Activité du site</h1><p class="page-sub">Choisis ce que tu souhaites comprendre. Chaque cadre ouvre sa page.</p></header>
+    <section id="pulse" aria-labelledby="pulse-title">
+      <div class="pulse-heading">
+        <h1 class="page-title" id="pulse-title">Activité du site</h1>
+        <div class="pulse-controls">
+          <select aria-label="Période" id="pulse-period">
+            <option value="1">Dernières 24 h</option><option value="7" selected>7 derniers jours</option><option value="30">30 derniers jours</option>
+          </select>
+          <button type="button" id="pulse-refresh">Actualiser</button>
+        </div>
+      </div>
+      <p id="pulse-status" role="status">Chargement…</p>
+      <div id="pulse-content"></div>
+      <dialog id="pulse-detail" aria-labelledby="pulse-name">
+        <header><h2 id="pulse-name"></h2><form method="dialog"><button>Fermer</button></form></header>
+        <div id="pulse-body"></div>
+      </dialog>
+    </section>
+    <details class="pulse-more"><summary>Analyses avancées et outils</summary>
     <nav class="activity-hub-grid" aria-label="Analyses de l’activité">
       <a class="activity-hub-card" href="admin-activite-vue.html"><span class="activity-hub-card__icon" aria-hidden="true">◉</span><h2>Vue d’ensemble</h2><p>Les chiffres essentiels et les points à examiner.</p><span class="activity-hub-card__open">Ouvrir →</span></a>
       <a class="activity-hub-card" href="admin-activite-parcours.html"><span class="activity-hub-card__icon" aria-hidden="true">→</span><h2>Parcours visiteurs</h2><p>Voir les étapes avant une participation et les tentatives sans confirmation.</p><span class="activity-hub-card__open">Ouvrir →</span></a>
@@ -60,6 +78,7 @@
       <a class="activity-hub-card" href="admin-activite-utilisateurs.html"><span class="activity-hub-card__icon" aria-hidden="true">♙</span><h2>Activité des utilisateurs</h2><p>Retrouver les inscriptions, désinscriptions et autres actions.</p><span class="activity-hub-card__open">Ouvrir →</span></a>
       <a class="activity-hub-card" href="admin-activite-outils.html"><span class="activity-hub-card__icon" aria-hidden="true">↓</span><h2>Exporter et nettoyer</h2><p>Télécharger les activités ou gérer l’historique conservé.</p><span class="activity-hub-card__open">Ouvrir →</span></a>
     </nav>
+    </details>
   </div><!-- /.page -->
 </div><!-- /#gtr-admin-panel -->
 
@@ -80,5 +99,8 @@
 <script src="js/goelo-profile.js"></script>
 
 <script src="js/admin-page.js?v=20261103" defer></script>
+<script defer src="js/goelo-journey-insights.js?v=sprint-1"></script>
+<script defer src="js/goelo-activity.js?v=20261102-insights"></script>
+<script defer src="js/activity-overview.js"></script>
 </body>
 </html>
