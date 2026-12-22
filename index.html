@@ -61,6 +61,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&amp;display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Lato:wght@400;700&family=Lexend:wght@600;700;800&family=Nunito:wght@700;800;900&family=Outfit:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="app-chrome.css">
@@ -4441,7 +4442,15 @@
     #gr-upcoming-rides .home-group--vert { color:#9ce7a8; background:#21402c; }
     #gr-upcoming-rides .home-group--bleu { color:#acd5ff; background:#203853; }
     #gr-upcoming-rides .home-group--rouge { color:#ffb5af; background:#502b30; }
-    .app-main--home .gr-hero-headline { margin:0 0 clamp(22px,3.5svh,38px); }
+    .app-main--home h1.gr-hero-headline {
+      margin:0 0 clamp(22px,3.5svh,38px);
+      font:700 clamp(1.375rem,7.35vw,4.6rem)/1.13 Manrope,Inter,sans-serif;
+      letter-spacing:-.02em; word-spacing:normal;
+    }
+    .app-main--home .gr-hero-headline span { color:#C8F135; }
+    @media(min-width:769px) and (max-width:1023px) {
+      .app-main--home h1.gr-hero-headline { font-size:3.5rem; }
+    }
     .app-main--home .gr-hero-bg::after {
       background:linear-gradient(90deg,#030508c9,transparent 78%),
                  linear-gradient(transparent 25%,#090a0b66 52%,var(--im-ink) 95%);
@@ -4588,7 +4597,7 @@
       <img src="assets/hero-soleil-levant.jpg" alt="Cyclistes sur la côte du Goëlo au soleil levant" width="1672" height="941" loading="eager" fetchpriority="high" decoding="async">
     </div>
     <div class="gr-hero-content">
-      <h1 class="gr-hero-headline">Ensemble sur les routes du Goëlo</h1>
+      <h1 class="gr-hero-headline">Ensemble sur les routes<br>du <span>Goëlo</span></h1>
       <section class="gr-upcoming" aria-labelledby="gr-upcoming-title">
         <div class="gr-upcoming__inner">
           <header class="gr-upcoming__head">
