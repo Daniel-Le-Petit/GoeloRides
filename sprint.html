@@ -671,10 +671,46 @@ function hazard(o){
 }
 const challenge=$('#challenge')
 const formatTime=ms=>(ms/1000).toFixed(2).replace('.',',')+' s'
-async function dailyRpc(args){
- const {data:result,error}=await client.rpc('sprint_daily',{...args,alias_name:normalize(pseudo.value),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
- if(error||!result)throw error||Error('Défi indisponible')
- return result
+function rankingName(){
+ return (!member && active && active.rankingName) || normalize(pseudo.value)
+}
+var unavailableNames=[]
+function alternateName(){
+ var name=normalize(pseudo.value)
+ var number=2
+ var candidate
+ do {
+  var suffix=' #'+number++
+  candidate=name.slice(0,24-suffix.length).replace(/[\uD800-\uDBFF]$/,'').trim()+suffix
+ } while(unavailableNames.indexOf(key(candidate))!==-1 || board.rows.some(function(row){return key(row.name)===key(candidate)}) ||
+         profiles.some(function(player){return key(player.rankingName||player.name)===key(candidate)}) ||
+         key(candidate)===key(name))
+ return candidate
+}
+async function startSprint(){
+ var start=daily?dailyRpc:rpc
+ var args=daily?{action:'start'}:{action:'start',difficulty_id:data.selected}
+ try{
+  return await start(args)
+ }catch(error){
+  if(member||error.message!=='alias_taken')throw error
+  var alias=alternateName()
+  if(!window.confirm('Ce pseudo a déjà été utilisé. Tu peux le garder dans le jeu. Au classement, tu apparaîtras sous « '+alias+' ». Tes scores seront séparés et le record existant restera intact.\n\nOK pour continuer, Annuler pour choisir un autre pseudo.'))return null
+  var run
+  try{
+   run=await start(args,alias)
+  }catch(retryError){
+   if(retryError.message==='alias_taken')unavailableNames.push(key(alias))
+   throw retryError
+  }
+  if(run.ticket)data.rankingName=alias
+  return run
+ }
+}
+async function dailyRpc(args,alias){
+ var response=await client.rpc('sprint_daily',{...args,alias_name:alias||rankingName(),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
+ if(response.error||!response.data)throw response.error||Error('Défi indisponible')
+ return response.data
 }
 function showDay(result){
  $('#day').textContent='Défi du '+result.day.split('-').reverse().join('/')
@@ -734,7 +770,8 @@ async function play(){
  if(board&&mode!=='paused'){
   lock(true)
   try{
-   const run=daily?await dailyRpc({action:'start'}):await rpc({action:'start',difficulty_id:data.selected})
+   var run=await startSprint()
+   if(!run){daily=false;lock(false);pseudo.focus();pseudo.select();return}
    ticket=run.ticket
    seed=daily?Number(run.day.replaceAll('-','')):Math.floor(Math.random()*4294967296)
    if(daily){
@@ -745,7 +782,7 @@ async function play(){
    if(!ticket)throw Error()
   }catch(error){
    daily=false
-   message.textContent=error.message==='alias_taken'?'Pseudo déjà pris. Choisis-en un autre.':
+   message.textContent=error.message==='alias_taken'?'Ce numéro est déjà pris. Réessaie pour en obtenir un autre.':
     error.message==='invalid_alias'?'Pseudo invalide. Évite @, < et >.':'Départ impossible. Vérifie ta connexion.'
    return
   }
@@ -986,15 +1023,17 @@ function lock(value){
  go.disabled=home.disabled=clubButton.disabled=value
  document.querySelectorAll('#levels button').forEach(button=>button.disabled=value)
 }
-async function rpc(args){
- const {data:result,error}=await client.rpc('sprint_open',{...args,alias_name:normalize(pseudo.value),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
- if(error||!result)throw error||Error('Classement indisponible')
- return result
+async function rpc(args,alias){
+ var response=await client.rpc('sprint_open',{...args,alias_name:alias||rankingName(),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
+ if(response.error||!response.data)throw response.error||Error('Classement indisponible')
+ return response.data
 }
 function renderBoard(result){
  if(!result.rows)throw Error('Profil incomplet')
  board=result
- const rows=result.rows.map(row=>({...row,me:row.me&&(!row.guest||key(row.name)===key(pseudo.value))}))
+ var rows=result.rows.map(function(row){
+  return Object.assign({},row,{me:row.me&&(!row.guest||key(row.name)===key(rankingName()))})
+ })
  const me=rows.find(row=>row.me)
  const above=rows.filter(row=>row.points>(me?.points||0)).pop()
  const goal=above?(above.points-(me?.points||0)+1).toLocaleString('fr-FR')+' pts pour dépasser '+above.name:
