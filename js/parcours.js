@@ -967,6 +967,7 @@
         place:     fc.meetPlace             || "",
         city:      fc.city                  || "",
         status:    fc.sortieStatus || '',
+        visibility: fc.visibility || "draft",
         date:      fc.rideDateIso           || "",
         rideTime:  fc.rideTime              || fc.meetTime || "",
         meetTime:  fc.meetTime              || "",

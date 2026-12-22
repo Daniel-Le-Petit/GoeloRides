@@ -337,4 +337,6 @@ dialog.ride-calendar-picker :is(a,button):not([hidden]) {
   text-decoration:none; color:#fff; background:#222629; cursor:pointer; font:600 .94rem/1.4 Inter,sans-serif;
 }
 dialog.ride-calendar-picker button[hidden] {display:none}
-dialog.ride-calendar-picker button:last-child:not([hidden]) {background:#C8F135;color:#0D0D0D}
+dialog.ride-calendar-picker a.calendar-apple:not([hidden]) {background:#C8F135;color:#0D0D0D;border-color:#C8F135}
+dialog.ride-calendar-picker button:last-child:not([hidden]) {background:transparent;color:#d5d9d9;border:0}
+dialog.ride-calendar-picker strong {display:block;color:white;text-transform:none}

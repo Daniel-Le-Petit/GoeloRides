@@ -85,10 +85,17 @@
     var d=card.date;
     var date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
     var route={id:card.id,title:card.title,date:date,meetTime:card.meetTime,startTime:card.departureTime,
-      place:card.place,city:card.city,status:card.status,duration:card.duration};
+      place:card.place,city:card.city,visibility:card.visibility,status:card.status,duration:card.duration};
     var when=start(route);
     if(!when||when<=new Date()||!route.id||route.status==='cancelled'||route.status==='annulee')return '';
     return '<button type="button" class="ride-agenda" data-calendar="'+encodeURIComponent(JSON.stringify(route))+'">Ajouter à mon agenda</button>';
+  }
+  function eventUrl(route,text) {
+    var config=global.GOELO_CONFIG;
+    if(config && config.SUPABASE_URL && (!route.visibility || route.visibility==='public') && /^[a-zA-Z0-9_-]{1,128}$/.test(route.id)){
+      return new URL('/functions/v1/ride-calendar/'+route.id+'.ics',config.SUPABASE_URL).href;
+    }
+    return URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
   }
   function choose(route) {
     var text=build(route,global.location.origin+'/');
@@ -103,43 +110,30 @@
     var dialog=document.createElement('dialog');
     dialog.className='ride-calendar-picker';
     dialog.setAttribute('aria-labelledby','ride-calendar-title');
-    dialog.innerHTML='<h2 id="ride-calendar-title">Ajouter à mon agenda</h2><p></p>'+
+    dialog.innerHTML='<h2 id="ride-calendar-title">Choisis ton agenda</h2>'+
+      '<p></p><strong></strong><p></p>'+
+      '<a class="calendar-apple" target="_blank" rel="noopener noreferrer">Calendrier Apple</a>'+
       '<a target="_blank" rel="noopener noreferrer">Google Agenda</a>'+
-      '<a target="_blank" rel="noopener">Ouvrir dans Calendrier (.ics)</a>'+
-      '<button type="button" hidden>Partager le fichier .ics</button>'+
-      '<a>Télécharger le fichier .ics</a>'+
-      '<small role="status">Sur iPhone, si le fichier se télécharge, ouvre-le depuis Téléchargements dans Fichiers.</small>'+
-      '<button type="button">Fermer</button>';
-    var links=dialog.querySelectorAll('a'),buttons=dialog.querySelectorAll('button');
-    dialog.querySelector('p').textContent=route.title+' · '+when.toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'medium',timeStyle:'short'})+' (Paris)';
-    var name='goelorides-'+String(route.id).replace(/[^a-z0-9_-]/gi,'_')+'.ics';
-    var url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));
-    links[0].href=google.href;
-    links[1].href=url;
-    links[2].href=url;
-    links[2].download=name;
-    if(global.File && navigator.share && navigator.canShare){
-      var payload={files:[new File([text],name,{type:'text/calendar'})]};
-      if(navigator.canShare(payload)){
-        buttons[0].hidden=false;
-        buttons[0].onclick=function(){
-          navigator.share(payload).catch(function(error){
-            if(error.name!=='AbortError')dialog.querySelector('small').textContent='Partage indisponible. Essaie le téléchargement ou Google Agenda.';
-          });
-        };
-      }
-    }
-    buttons[1].onclick=function(){dialog.close();};
+      '<small>Dans ton agenda, touche « Ajouter » ou « Enregistrer » pour confirmer.</small>'+
+      '<button type="button">Annuler</button>';
+    var links=dialog.querySelectorAll('a'),lines=dialog.querySelectorAll('p');
+    lines[0].textContent=route.title||'Sortie GoëloRides';
+    dialog.querySelector('strong').textContent=when.toLocaleString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    lines[1].textContent=[route.place,route.city].filter(Boolean).join(', ');
+    links[0].href=eventUrl(route,text);
+    links[1].href=google.href;
+    dialog.querySelector('button').onclick=function(){dialog.close();};
     dialog.onclose=function(){
+      var url=links[0].href;
       dialog.remove();
-      setTimeout(function(){URL.revokeObjectURL(url);},30000);
+      if(url.indexOf('blob:')===0)setTimeout(function(){URL.revokeObjectURL(url);},30000);
     };
     document.body.appendChild(dialog);
     dialog.showModal();
   }
-  if(document.addEventListener)document.addEventListener('click',function(event){
+  if(typeof document!=='undefined' && document.addEventListener)document.addEventListener('click',function(event){
     var button=event.target.closest('button[data-calendar]');
     if(button)choose(JSON.parse(decodeURIComponent(button.dataset.calendar)));
   });
   global.GoeloCalendar={build:build,render:render,directions:directions,cardLink:cardLink};
-})(window);
+})(typeof window==='undefined'?globalThis:window);

@@ -409,6 +409,7 @@ async function fetchSorties() {
       assigned_team_rider_id: s.assigned_team_rider_id || null,
       teamRiderPseudo: s.teamRiderPseudo || "",
       status:       s.status,
+      visibility:   s.visibility,
       imageUrl:     s.imageUrl,
       participants: s.participants || [],
       embeddedPoints: s.embeddedPoints || null,
