@@ -151,30 +151,54 @@ button:disabled{opacity:.7}
 .running #power{display:flex;position:absolute;top:37%;left:4%;gap:6px;align-items:center;font:bold 12px Arial;background:#092438e6;padding:6px 10px;border-radius:20px;pointer-events:none}
 #energy{width:58px;accent-color:#d8ff3f}
 @media(max-height:600px){.running #power{top:43%}}
+
+/* Reserve space for the start controls independently of the leaderboard. */
+#game.ready{
+ display:grid;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto;
+ gap:8px;overflow:hidden;padding: max(8px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))
+}
+#game.ready :is(header,section,footer,#place){grid-column:1;grid-row:auto;min-width:0}
+.ready #best,.ready #tip,#game:not(.ready) #daily{display:none}
+.ready #daily{width:auto;margin:0;background:#092438;color:#dcff52;border:1px solid #dcff52}
+.ready header :is(a,button){padding:9px 13px;font-size:14px}
+#game.ready section{align-self:center;max-height:100%;overflow:auto;touch-action:pan-y}
+#profile{display:flex;flex-direction:column;gap:6px}
+#profile #pseudo{margin:0;padding:10px;font-size:17px}
+#preview{order:1;margin:0}
+#profile #club{margin:0;padding:8px 0;text-align:left;background:none;border:0;font-size:16px}
+#leaders{max-height:clamp(72px,16dvh,125px)}
+#leaders :is(td,th):nth-child(3){display:none}
+#leaders td:nth-child(2){max-width:125px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game.ready #place{max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#game.ready footer{padding:0 10px}
+#game.ready #go{width:100%;max-width:400px;min-height:46px;font-size:18px}
+#game.ready #levels{display:block;margin-bottom:10px}
+#game.ready #levels button{padding:8px 13px}
+#board #stats{clear:both;margin:15px 0}
+@media(max-height:500px) and (min-width:540px){
+ #game.ready{grid-template-columns:53% 1fr;grid-template-rows:auto 1fr auto;gap:4px}
+ #game.ready section{grid-column:1;grid-row:1/4}
+ #leaders{max-height:62px}
+ #game.ready :is(header,footer,#place){grid-column:2}
+ #game.ready header{padding:0 5px}
+ .ready header :is(a,button){font-size:12px;padding:8px}
+ #game.ready #levels button{padding:7px;font-size:13px}
+}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
-<header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
+<header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><button id="daily" hidden>Défi du jour</button><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
 <section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT <em>DU GOËLO</em></h1>
 <div id="profile">
- <button id="daily" hidden>⏱ Défi du jour · 500 m</button>
  <div id="preview">
-  <h2>🏆 Classement général</h2>
+  <button id="club" hidden>Classement</button>
   <div id="leaders" tabindex="0"><table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="first"></tbody></table></div>
   <div id="empty">Chargement…</div>
  </div>
- <label for="pseudo">Pseudo public · sans inscription</label>
+ <label for="pseudo">Pseudo public</label>
  <input id="pseudo" maxlength="24" required placeholder="Ton pseudo" list="players" autocomplete="off" spellcheck="false">
  <datalist id="players"></datalist>
- <div id="stats" aria-live="polite">
-  <div><span id="rankLabel">Rang général</span><strong id="standing"></strong></div>
-  <div><span id="pointsLabel">Points cumulés</span><strong id="points"></strong></div>
-  <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
-  <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
-  <div>🚧 Plots renversés<strong id="blocks"></strong></div>
- </div>
- <div id="goal"></div>
- <button id="club" hidden>Classement</button>
+ <div id="goal" hidden></div>
  <a id="login" hidden href="sprint.html">Classement indisponible · Réessayer</a>
 </div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
@@ -192,6 +216,13 @@ button:disabled{opacity:.7}
  <form method="dialog"><button>Fermer</button></form>
  <h2 id="heading">Sprint du Goëlo</h2>
  <p>Points cumulés sur les trois difficultés depuis le lancement du classement. À égalité de points, le rang est partagé.</p>
+ <div id="stats" aria-live="polite">
+  <div><span id="rankLabel">Rang général</span><strong id="standing"></strong></div>
+  <div><span id="pointsLabel">Points cumulés</span><strong id="points"></strong></div>
+  <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
+  <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
+  <div>🚧 Plots renversés<strong id="blocks"></strong></div>
+ </div>
  <div id="target"></div><div id="refresh" role="status"></div>
  <table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="table"></tbody></table>
 </dialog>
@@ -900,7 +931,7 @@ function renderBoard(result){
  $('#first').replaceChildren(...Array.from($('#table').rows,row=>row.cloneNode(true)))
  $('#empty').hidden=rows.length>0
  $('#empty').textContent='Aucun joueur classé pour le moment.'
- clubButton.textContent='🏆 Classement · '+(me?'#'+me.pos+' sur '+rows.length:rows.length+' joueurs')
+ clubButton.textContent='Classement'+(me?' · #'+me.pos+' sur '+rows.length:'')+'  ›'
 }
 clubButton.onclick=async()=>{
  dialog.showModal()
