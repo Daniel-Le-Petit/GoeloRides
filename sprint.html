@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#061922;color:white;font:16px Arial,sans-serif;display:grid;place-items:center;height:100dvh;overflow:hidden}
 main{width:min(100%,620px);height:100dvh;position:relative;overflow:hidden;touch-action:none;user-select:none;background:#154461}
 canvas{width:100%;height:100%;display:block}
-header,footer,section{position:absolute;left:0;width:100%;text-align:center}
+#profileBack:not([hidden]) + #go{width:62%;font-size:15px}#best{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header a{white-space:nowrap}header,footer,section{position:absolute;left:0;width:100%;text-align:center}
 header{top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;padding:0 5%;font-weight:900}
 a,button{color:inherit;text-decoration:none;background:#061c30bb;border:1px solid #ffffff50;border-radius:30px;font:bold 15px Arial;padding:12px 16px;cursor:pointer}
 #pause{min-width:45px}section{top:10%;pointer-events:none}
@@ -44,13 +44,52 @@ p{font-size:13px;margin-top:9px}
 .running #slope{display:block;position:absolute;top:31%;right:4%;padding:6px 10px;border-radius:20px;background:#082333e3;font-weight:bold;font-size:13px}
 .running #place{top:22%}
 @media(max-height:600px){.running #place{display:none}.running #slope{top:33%}}
+
+#game.ready{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;padding:12px 0 max(16px,env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;isolation:isolate}
+.ready canvas{position:absolute;inset:0;z-index:-2}
+.ready>*:not(canvas){position:static;transform:none;flex:none}
+.ready section{pointer-events:auto}
+.ready h1{font-size:clamp(32px,6vh,60px);margin:0 0 14px}
+.ready h1 br,.ready small{display:none}
+#profile{margin:auto;width:min(92%,400px);background:#061c30f2;border:1px solid #ffffff40;border-radius:20px;padding:16px;text-align:left;box-shadow:0 8px 26px #001c3040}
+#profile label{color:#d8ff3f;font:bold 12px Arial;letter-spacing:1.6px;text-transform:uppercase}
+#pseudo{display:block;width:100%;margin:7px 0 14px;padding:10px 12px;border:1px solid #7996a7;border-radius:9px;color:white;background:#18384d;font:bold 18px Arial;user-select:text}
+#pseudo:focus{outline:2px solid #d8ff3f}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;color:#c3dbe7}
+#stats div{border-top:1px solid #ffffff29;padding-top:8px}
+#stats strong{display:block;font:bold italic 23px Arial;color:white;margin-top:3px}
+#stats div:first-child strong,#stats div:nth-child(2) strong{color:#d8ff3f}
+#stats div:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#game.ready #place{position:static;transform:none;background:#061c30ee}
+.ready #levels button{background:#061c30ee}
+.ready #tip{margin-top:13px}
+@media(max-height:650px){#game.ready{justify-content:flex-start}.ready h1{margin-bottom:7px}#profile{padding:10px}#stats{gap:6px}.ready #tip{display:none}}
+@media(max-height:460px) and (min-width:560px){
+ #game.ready{display:grid;grid-template-columns:55% 45%;gap:0;align-content:space-evenly}
+ .ready section{grid-row:1/4;grid-column:1}
+ .ready header,.ready footer,#game.ready #place{grid-column:2;justify-self:center}
+ #game.ready #levels button{padding:6px 8px}
+ .ready #levels{display:block}
+}
 </style>
-<main id="game">
+<main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
 <header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
-<section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT<br><em>DU GOËLO</em></h1></div><div id="score"></div><div id="combo"></div></section>
+<section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT <em>DU GOËLO</em></h1>
+<div id="profile">
+ <label for="pseudo">Pseudo</label>
+ <input id="pseudo" maxlength="24" required placeholder="Ton pseudo" list="players" autocomplete="off" spellcheck="false">
+ <datalist id="players"></datalist>
+ <div id="stats" aria-live="polite">
+  <div>Rang local<strong id="standing"></strong></div>
+  <div>Points<strong id="points"></strong></div>
+  <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
+  <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
+  <div>🚧 Blocs rouges et blancs renversés<strong id="blocks"></strong></div>
+ </div>
+</div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="go">Prendre le départ →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
+<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
@@ -61,30 +100,60 @@ const levels=[
  {base:34,max:56,gap:20,mult:2},
  {base:44,max:68,gap:18,mult:3}
 ]
-const storageKey='goelo-stages-v1'
-let data={selected:1,races:{}},level,progress
+const storageKey='goelo-sprint-profiles-v2',pseudo=$('#pseudo')
+const normalize=name=>name.trim().replace(/\s+/g,' ').normalize('NFC')
+const key=name=>normalize(name).toLocaleLowerCase('fr')
+let profiles=[],legacy,active,level,progress,data,counts
 try{
- const old=JSON.parse(localStorage.getItem(storageKey))
- if(old?.races&&levels[old.selected])data=old
+ const saved=JSON.parse(localStorage.getItem(storageKey))
+ if(Array.isArray(saved?.players)){
+  profiles=saved.players
+  pseudo.value=saved.last
+ }else{
+  const old=JSON.parse(localStorage.getItem('goelo-stages-v1'))
+  if(old?.races&&levels[old.selected])legacy=old
+ }
 }catch{}
 function save(){
- try{localStorage.setItem(storageKey,JSON.stringify(data))}
- catch{$('#best').title='Progression disponible pour cette session uniquement'}
+ if(!active)return
+ try{localStorage.setItem(storageKey,JSON.stringify({players:profiles,last:active.name}))}
+ catch{$('#best').textContent='Session uniquement'}
 }
-function best(){$('#best').textContent='★ '+progress.points+' pts'}
+function best(){
+ $('#best').textContent=(active?active.name+' · ':'')+'★ '+progress.points+' pts'
+}
+function showStats(){
+ const ahead=profiles.filter(player=>(player.races[data.selected]?.points||0)>progress.points)
+ $('#standing').textContent=progress.points?'#'+(ahead.length+1):'Non classé'
+ for(const stat of ['points','bananas','boosts','blocks']){
+  $('#'+stat).textContent=(progress[stat]||0).toLocaleString('fr-FR')
+ }
+}
+function loadPlayer(){
+ active=profiles.find(player=>key(player.name)===key(pseudo.value))
+ data=active||legacy||{selected:data?.selected??1,races:{}}
+ selectLevel(data.selected)
+}
+function listPlayers(){
+ $('#players').replaceChildren(...profiles.map(player=>new Option(player.name,player.name)))
+}
+pseudo.oninput=()=>{pseudo.setCustomValidity('');loadPlayer()}
+listPlayers()
 function selectLevel(i){
  level=levels[i];data.selected=i
  progress=data.races[i]??={stage:1,points:0,bank:1}
  mode='ready';distance=lane=target=effect=0
  intro.hidden=false;$('#place').disabled=false
  $('#score').textContent=$('#combo').textContent=''
- go.textContent='Étape '+progress.stage+' · Départ →'
- tip.textContent='★ '+level.mult*50+' pts par étoile · '+progress.bank+' turbo'+(progress.bank>1?'s':'')+' · '+level.max+' km/h'
- best();save()
+ $('#game').classList.add('ready')
+ go.textContent='Démarrer la course →'
+ showStats()
+ tip.textContent='Étape '+progress.stage+' · ★ '+level.mult*50+' pts par étoile · '+progress.bank+' turbo'+(progress.bank>1?'s':'')+' · '+level.max+' km/h'
+ best()
  document.querySelectorAll('#levels button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
 }
-document.querySelectorAll('#levels button').forEach((el,i)=>el.onclick=()=>selectLevel(i))
-selectLevel(data.selected)
+document.querySelectorAll('#levels button').forEach((el,i)=>el.onclick=()=>{home.hidden=true;selectLevel(i)})
+loadPlayer()
 $('#place').onclick=()=>{startPlace=(startPlace+1)%places.length}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
@@ -268,9 +337,10 @@ function item(o){
   }
   path('#8e4800',0,...pts)
  }else if(o.type==='cone'){
-  path('#ff5328',0,-17,0,-4,-45,4,-45,17,0)
-  path(white,0,-13,-13,-9,-25,9,-25,13,-13)
-  rect(-22,-6,44,7,'#ff7945')
+  rect(-25,-6,50,7,ink)
+  rect(-23,-31,46,26,'#ed343c')
+  for(const x of [-22,0])path(white,0,x,-6,x+10,-30,x+21,-30,x+11,-6)
+  rect(-23,-34,46,4,'#ff8383')
  }else if(o.type==='boost'){
   path('#06263c',0,-31,0,-24,-40,24,-40,31,0)
   for(const h of [-6,-22])path('#53fffc',7,-17,h,0,h-10,17,h)
@@ -302,7 +372,23 @@ function activate(){
 turbo.onclick=activate
 function play(){
  if(performance.now()<blocked)return
+ if(mode==='ready'){
+  const name=normalize(pseudo.value)
+  if(!name){pseudo.setCustomValidity('Saisis ton pseudo pour démarrer.');pseudo.reportValidity();return}
+  if(!active){
+   active=data
+   active.name=name
+   profiles.push(active)
+   legacy=null
+   listPlayers()
+  }
+  pseudo.blur()
+  pseudo.value=active.name
+  save();best()
+  $('#game').classList.remove('ready')
+ }
  if(mode!=='paused'){
+  counts={bananas:0,boosts:0,blocks:0}
   distance=lane=target=effect=bonus=timer=brakeTime=0
   speed=pace=level.base
   lengthM=350+Math.min(progress.stage-1,12)*50
@@ -316,6 +402,7 @@ function play(){
   objects=[{m:22,l:-1,type:'boost'},{m:22,l:1,type:'star'}]
   next=22+level.gap
  }
+ home.hidden=true
  mode='run';pause.hidden=turbo.hidden=false;intro.hidden=go.hidden=true
  $('#place').disabled=true;$('#levels').hidden=true
  $('#game').classList.add('running')
@@ -332,17 +419,21 @@ function stop(end){
  tip.textContent=end?'':'Course en pause'
  $('#combo').textContent='Pause'
  if(end){
+  home.hidden=false
   const pos=rank(),prize=[500,350,250,180,120,80,40,20][pos-1]*level.mult
   const reward=Math.max(0,4-pos)
   $('#score').textContent='Étape '+progress.stage+' · '+pos+'/8'
   $('#combo').textContent='+'+prize+' pts de place · +'+bonus+' pts de bonus'
   tip.textContent='+'+reward+' turbo'+(reward>1?'s':'')+' · Réserve : '+(stock+reward)
+  for(const stat in counts)progress[stat]=(progress[stat]||0)+counts[stat]
   progress.points+=prize+bonus
   progress.stage++;progress.bank=stock+reward
   save();best()
  }
  blocked=performance.now()+250
 }
+const home=$('#profileBack')
+home.onclick=()=>{home.hidden=true;loadPlayer()}
 pause.onclick=()=>stop(false);go.onclick=play
 function steer(dx,dy){
  if(mode!=='run')return
@@ -367,6 +458,7 @@ game.onpointermove=game.onpointerup=e=>{
 }
 game.onpointercancel=()=>gesture=null
 onkeydown=e=>{
+ if(e.target===pseudo){if(e.key==="Enter")play();return}
  if(e.code==='Space'&&mode==='run'){e.preventDefault();if(!e.repeat)activate();return}
  if(e.code==='Escape')stop(false)
  const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code]
@@ -410,12 +502,13 @@ function step(dt){
    if(effect<=0&&riders.some(r=>r.l===o.l&&r.m>distance&&r.m-distance<3)){
     flash('Bonus bloqué par un rival');continue
    }
-   if(o.type==='boost'){stock++;flash('+1 turbo')}
+   if(o.type==='boost'){counts.boosts++;stock++;flash('+1 turbo')}
    else{bonus+=50*level.mult;flash('★ +'+50*level.mult+' pts')}
   }else if(effect<=0||o.type==='banana'){
+   counts[o.type==='banana'?'bananas':'blocks']++
    if(o.type==='banana')pace=Math.min(level.base,pace)
    effect=o.type==='cone'?-3:-2
-   flash(o.type==='cone'?'Cône · freinage':'Banane · glissade')
+   flash(o.type==='cone'?'Bloc renversé · freinage':'Banane · glissade')
   }
  }
  objects=objects.filter(o=>!o.hit)
