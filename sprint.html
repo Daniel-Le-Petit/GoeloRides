@@ -99,25 +99,64 @@ button:disabled{opacity:.7}
 @media(max-height:460px) and (min-width:560px){
  #game.ready{gap:0}
 }
+
+#preview{margin-bottom:10px}
+#preview h2{margin:0 0 4px;color:#dcff52;font:bold italic 18px Arial}
+#leaders{max-height:123px;overflow:auto;touch-action:pan-y}
+#leaders th{position:sticky;top:0;background:#092438;color:#b1ccdb}
+#leaders :is(td,th){padding:6px 4px;font-size:13px}
+#leaders td:last-child{font-weight:bold;font-variant-numeric:tabular-nums}
+#empty{font-size:13px;padding:5px}
+#game.ready{justify-content:safe space-evenly}
+.ready h1{font-size:clamp(28px,4vh,44px);margin-bottom:8px}
+#profile{padding:12px}
+#profile #pseudo{margin:5px 0 8px;padding:7px}
+#stats{gap:5px}
+#stats div{padding-top:4px}
+#stats strong{font-size:17px}
+#profile #club{margin-top:5px;padding:6px}
+@media(max-height:740px){
+ #leaders{max-height:88px}
+ #leaders :is(td,th){padding:3px}
+ #game.ready{gap:5px;justify-content:flex-start}
+ .ready #tip{display:none}
+}
+@media(max-height:460px) and (min-width:560px){
+ #game.ready{gap:0;align-content:start}
+ .ready h1{display:none}
+}
+@media(max-height:630px){
+ .ready h1{display:none}
+ #profile{padding:8px}
+ #preview{margin-bottom:4px}
+ #preview h2{font-size:15px}
+ #goal{font-size:12px}
+ #leaders{max-height:68px}
+}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
 <header><a href="index.html" aria-label="Retour à l’accueil">‹ GoëloRides</a><span id="best"></span><button id="pause" hidden aria-label="Pause">❚❚</button></header>
 <section><div id="intro"><small>Course par étapes · Bretagne</small><h1>SPRINT <em>DU GOËLO</em></h1>
 <div id="profile">
- <label for="pseudo">Pseudo</label>
+ <div id="preview">
+  <h2>🏆 Classement général</h2>
+  <div id="leaders" tabindex="0"><table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="first"></tbody></table></div>
+  <div id="empty">Chargement…</div>
+ </div>
+ <label for="pseudo">Pseudo public · sans inscription</label>
  <input id="pseudo" maxlength="24" required placeholder="Ton pseudo" list="players" autocomplete="off" spellcheck="false">
  <datalist id="players"></datalist>
  <div id="stats" aria-live="polite">
-  <div><span id="rankLabel">Entraînement</span><strong id="standing"></strong></div>
-  <div><span id="pointsLabel">Points locaux</span><strong id="points"></strong></div>
+  <div><span id="rankLabel">Rang général</span><strong id="standing"></strong></div>
+  <div><span id="pointsLabel">Points cumulés</span><strong id="points"></strong></div>
   <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
   <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
   <div>🚧 Blocs rouges et blancs renversés<strong id="blocks"></strong></div>
  </div>
  <div id="goal"></div>
  <button id="club" hidden>Classement</button>
- <a id="login" href="profile.html">Connecte-toi au club puis reviens jouer pour être classé →</a>
+ <a id="login" hidden href="sprint.html">Classement indisponible · Réessayer</a>
 </div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
 <span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
@@ -160,7 +199,7 @@ function save(){
  catch{$('#best').textContent='Session uniquement'}
 }
 function best(){
- if(board){$('#best').textContent=board.name+' · '+$('#points').textContent+' pts';return}
+ if(board){$('#best').textContent=(board.name||normalize(pseudo.value)||"Sprint")+" · "+$('#points').textContent+' pts';return}
  $('#best').textContent=(active?active.name+' · ':'')+'★ '+progress.points+' pts'
 }
 function showStats(){
@@ -417,17 +456,21 @@ async function play(){
  if(busy||dialog.open||mode==='run')return
  if(performance.now()<blocked)return
  message.textContent=''
- if(member&&mode!=='paused'){
+ if(!normalize(pseudo.value)){pseudo.setCustomValidity('Saisis ton pseudo pour démarrer.');pseudo.reportValidity();return}
+ if(board&&mode!=='paused'){
   lock(true)
   try{
    ticket=(await rpc({action:'start',difficulty_id:data.selected})).ticket
    if(!ticket)throw Error()
-  }catch{message.textContent='Départ impossible. Vérifie ta connexion et ton pseudo.';return}
+  }catch(error){
+   message.textContent=error.message==='alias_taken'?'Pseudo déjà pris. Choisis-en un autre.':
+    error.message==='invalid_alias'?'Pseudo invalide. Évite @, < et >.':'Départ impossible. Vérifie ta connexion.'
+   return
+  }
   finally{lock(false)}
  }
  if(mode==='ready'){
   const name=normalize(pseudo.value)
-  if(!name){pseudo.setCustomValidity('Saisis ton pseudo pour démarrer.');pseudo.reportValidity();return}
   if(!active){
    active=data
    active.name=name
@@ -482,7 +525,7 @@ function stop(end){
   progress.points+=prize+bonus
   progress.stage++;progress.bank=stock+reward
   save();best()
-  if(member)finishClub(pos,bonus/(50*level.mult))
+  if(ticket)finishClub(pos,bonus/(50*level.mult))
  }
  blocked=performance.now()+250
 }
@@ -607,25 +650,27 @@ function frame(now){
  bike()
  requestAnimationFrame(frame)
 }
-let client,member,board,ticket,busy=false
+let deviceKey,client,member,board,ticket,busy=false
 const dialog=$('#board'),clubButton=$('#club'),message=$('#message')
 function lock(value){
+ pseudo.disabled=value
  busy=value
  go.disabled=home.disabled=clubButton.disabled=value
  document.querySelectorAll('#levels button').forEach(button=>button.disabled=value)
 }
 async function rpc(args){
- const {data:result,error}=await client.rpc('sprint_club',args).abortSignal(AbortSignal.timeout(10000))
+ const {data:result,error}=await client.rpc('sprint_open',{...args,alias_name:normalize(pseudo.value),device_key:deviceKey}).abortSignal(AbortSignal.timeout(10000))
  if(error||!result)throw error||Error('Classement indisponible')
  return result
 }
 function renderBoard(result){
  if(!result.rows)throw Error('Profil incomplet')
  board=result
- const rows=result.rows,me=rows.find(row=>row.me)
+ const rows=result.rows.map(row=>({...row,me:row.me&&(!row.guest||key(row.name)===key(pseudo.value))}))
+ const me=rows.find(row=>row.me)
  const above=rows.filter(row=>row.points>(me?.points||0)).pop()
  const goal=above?(above.points-(me?.points||0)+1).toLocaleString('fr-FR')+' pts pour dépasser '+above.name:
-  me?'Tu es en tête ! Défends ta place.':'Termine une course pour ouvrir le classement.'
+  me?'Tu es en tête ! Défends ta place.':'Termine la première course pour prendre la tête !'
  $('#goal').textContent=goal
  $('#standing').textContent=me?'#'+me.pos+' / '+rows.length:'Non classé'
  $('#points').textContent=(me?.points||0).toLocaleString('fr-FR')
@@ -642,6 +687,9 @@ function renderBoard(result){
   }
   $('#table').append(tr)
  }
+ $('#first').replaceChildren(...Array.from($('#table').rows,row=>row.cloneNode(true)))
+ $('#empty').hidden=rows.length>0
+ $('#empty').textContent='Aucun joueur classé pour le moment.'
  clubButton.textContent='🏆 Classement · '+(me?'#'+me.pos+' sur '+rows.length:rows.length+' joueurs')
 }
 clubButton.onclick=async()=>{
@@ -657,28 +705,30 @@ async function connect(){
   client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY)
   const {data:{session},error}=await client.auth.getSession()
   if(error)throw error
-  if(!session||session.user.is_anonymous)return
+  deviceKey=crypto.randomUUID()
+  try{
+   deviceKey=localStorage.getItem('sprint-device-v1')||deviceKey
+   localStorage.setItem('sprint-device-v1',deviceKey)
+  }catch{}
   const result=await rpc({action:'board'})
-  if(result.needs_profile){$('#login').textContent='Choisis un pseudo dans ton profil pour être classé →';return}
-  member=session.user.id
-  storageKey='goelo-sprint-member:'+member
-  profiles=[];legacy=null
-  try{profiles=JSON.parse(localStorage.getItem(storageKey))?.players||[]}catch{}
-  pseudo.value=result.name
-  pseudo.readOnly=true
-  pseudo.removeAttribute('list')
-  $('#players').replaceChildren()
-  $('#login').hidden=true
-  $('#rankLabel').textContent='Rang GoëloRides'
-  $('#pointsLabel').textContent='Points du club'
-  $('label[for=pseudo]').textContent='Pseudo visible au club'
+  if(result.name){
+   member=session.user.id
+   storageKey='goelo-sprint-member:'+member
+   profiles=[];legacy=null
+   try{profiles=JSON.parse(localStorage.getItem(storageKey))?.players||[]}catch{}
+   pseudo.value=result.name
+   pseudo.readOnly=true
+   pseudo.removeAttribute('list')
+   $('#players').replaceChildren()
+   $('label[for=pseudo]').textContent='Pseudo public'
+  }
   clubButton.hidden=false
   renderBoard(result)
   loadPlayer()
   client.auth.onAuthStateChange((event,next)=>{
-   if(next?.user.id!==member)location.reload()
+   if(next?.user.id!==session?.user.id)location.reload()
   })
- }catch{$('#login').textContent='Club indisponible · Entraînement uniquement · Réessayer';$('#login').href='sprint.html'}
+ }catch{$('#login').hidden=false;$('#empty').textContent='Hors ligne · Entraînement uniquement'}
  finally{lock(false)}
 }
 async function finishClub(place_no,stars){
