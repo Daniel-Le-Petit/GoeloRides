@@ -2,7 +2,7 @@
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Sprint du Goëlo · GoëloRides</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#061922;color:white;font:16px Arial,sans-serif;display:grid;place-items:center;height:100dvh;overflow:hidden}
+*{box-sizing:border-box}body{margin:0;background:#061922;color:white;font:16px Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;height:100dvh;overflow:hidden}
 main{width:min(100%,620px);height:100dvh;position:relative;overflow:hidden;touch-action:none;user-select:none;background:#154461}
 canvas{width:100%;height:100%;display:block}
 #profileBack:not([hidden]) + #go{width:62%;font-size:15px}#best{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header a{white-space:nowrap}header,footer,section{position:absolute;left:0;width:100%;text-align:center}
@@ -184,6 +184,27 @@ button:disabled{opacity:.7}
  .ready header :is(a,button){font-size:12px;padding:8px}
  #game.ready #levels button{padding:7px;font-size:13px}
 }
+
+#game.running{
+ position:fixed;left:var(--race-left,0px);top:var(--race-top,0px);
+ width:var(--race-width,100%);height:var(--race-height,100dvh);
+ container-type:size;
+ --safe-bottom:max(6px,env(safe-area-inset-bottom))
+}
+#game.running footer{bottom:var(--safe-bottom);padding:6px 8px}
+.running #tip{font-size:13px;line-height:16px;max-height:32px;overflow:hidden}
+.running #turbo{bottom:calc(var(--safe-bottom) + 54px)}
+@container (height < 510px) or (width < 300px){
+ #game.running footer,.running #place{display:none}
+ .running #turbo{bottom:var(--safe-bottom);padding:9px 12px}
+ .running header{top:5px;font-size:12px}
+ .running header :is(a,button){padding:7px;font-size:12px}
+ .running section{top:14%}
+ .running #score{font-size:18px}
+ .running #combo{font-size:11px}
+ .running #turn:not(:empty),.running #slope{top:29%;font-size:11px;padding:4px}
+ .running #power{top:37%;font-size:10px;padding:4px}
+}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
@@ -296,6 +317,21 @@ function selectLevel(i){
 }
 document.querySelectorAll('#levels button').forEach((el,i)=>el.onclick=()=>{home.hidden=true;selectLevel(i)})
 $('#place').onclick=()=>{startPlace=(startPlace+1)%places.length}
+// Safari can pan or resize the visible area without resizing the layout viewport.
+function fitRace(){
+ if(mode!=='run')return
+ const view=window.visualViewport
+ const width=view?.width||innerWidth
+ const height=view?.height||innerHeight
+ const raceWidth=Math.min(width,620)
+ const style=$('#game').style
+ style.setProperty('--race-left',((view?.offsetLeft||0)+(width-raceWidth)/2)+'px')
+ style.setProperty('--race-top',(view?.offsetTop||0)+'px')
+ style.setProperty('--race-width',raceWidth+'px')
+ style.setProperty('--race-height',height+'px')
+}
+window.visualViewport?.addEventListener('resize',fitRace)
+window.visualViewport?.addEventListener('scroll',fitRace)
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
  canvas.width=w*r;canvas.height=h*r
@@ -303,7 +339,8 @@ function resize(){
  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
  y=H*.78;horizon=H*.41
 }
-resize();addEventListener('resize',resize)
+resize();new ResizeObserver(resize).observe(canvas)
+addEventListener('resize',()=>{fitRace();resize()})
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
 function path(color,width,...a){
@@ -705,6 +742,7 @@ async function play(){
  mode='run';pause.hidden=turbo.hidden=false;intro.hidden=go.hidden=true
  $('#place').disabled=true;$('#levels').hidden=true
  $('#game').classList.add('running')
+ fitRace();resize()
  tip.textContent=directions
 }
 function stop(end){
