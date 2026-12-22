@@ -575,7 +575,7 @@ function bike(rival){
  c.lineCap=c.lineJoin='round'
  const pedal=Math.sin(distance*1.25)
  c.fillStyle='#06132088';c.beginPath();c.ellipse(0,0,31,7,0,0,7);c.fill()
- if(!rival&&effect>0){
+ if(!rival&&(effect>0||pickupTime>0)){
   for(const s of [-1,1])path('#69ffff',4,s*8,-10,s*19,28,s*27,44)
  }
  const bend=mode==='ready'?null:bends.find(b=>distance>=b.start&&distance<b.end)
@@ -751,7 +751,13 @@ function restoreCourse(){
  daily=false;startPlace=previousPlace;level=levels[data.selected];progress=data.races[data.selected]
 }
 
-let brakeTime=0,turboStart=0
+var brakeTime=0,pickupTime=0,slowFactor=1
+function slowRide(seconds,factor,label){
+ pickupTime=0
+ if(effect>=0||factor<slowFactor)slowFactor=factor
+ effect=Math.min(effect,-seconds)
+ flash(label)
+}
 let riders=[],lengthM=0,bonus=0,stock=0,notice='',timer=0
 function rank(){return 1+riders.filter(r=>r.m>distance).length}
 function flash(msg){notice=msg;timer=1.1}
@@ -766,7 +772,7 @@ function showTurbo(){
 }
 function activate(){
  if(mode!=='run'||effect>0||!stock)return
- turboStart=Math.max(speed,level.max)
+ pickupTime=0
  stock--;effect=3;brakeTime=0
  rechargeLeft=stock?0:rechargeSeconds
  showTurbo()
@@ -823,7 +829,7 @@ async function play(){
   if(daily)seed=Math.imul(seed,2654435761)>>>0
   weather=Math.floor(random()*4)
   counts={bananas:0,boosts:0,blocks:0}
-  distance=lane=target=effect=bonus=timer=brakeTime=0
+  distance=lane=target=effect=bonus=timer=brakeTime=pickupTime=0
   speed=pace=level.base
   lengthM=350+Math.min(progress.stage-1,12)*50
   $('#turn').textContent=''
@@ -887,8 +893,10 @@ function steer(dx,dy){
  if(Math.abs(dx)>Math.abs(dy))target=Math.max(-1,Math.min(1,target+Math.sign(dx)))
  else{
   brakeTime=dy>0?1.5:0
-  if(dy>0){pace=Math.min(pace,level.max*.57);if(effect>0)effect=0}
-  pace=Math.max(level.base*.55,Math.min(level.max,pace-Math.sign(dy)*6))
+  if(dy>0){
+   pickupTime=0
+   if(effect>0)effect=0
+  }else pace=Math.min(level.max,pace+6)
  }
 }
 const game=$('#game')
@@ -924,10 +932,10 @@ function step(dt){
  timer-=dt
  const slope=grade(distance)
  brakeTime=Math.max(0,brakeTime-dt)
- if(!brakeTime&&(stock>0||effect>0)&&effect>=0){
+ pickupTime=Math.max(0,pickupTime-dt)
+ if(!brakeTime&&effect>=0){
   pace=Math.min(level.max,pace+dt*(level.max-level.base)/14)
  }
- const turboSpeed=turboStart+(level.max*1.5-turboStart)*(1-effect/3)
  const bend=bends.find(b=>distance<b.end)
  const turning=bend&&distance>=bend.start
  const outside=turning&&lane*bend.dir<-.5
@@ -939,22 +947,30 @@ function step(dt){
  if(turning&&bend.sharp&&!bend.checked){
   bend.checked=true
   if(speed>limit+1){
-   effect=-2.2;target=-bend.dir;speed*=.54
-   flash('Épingle trop rapide · sortie large')
+   slowRide(1.4,.65,'Épingle trop rapide · ralentissement')
   }else flash('Épingle maîtrisée !')
  }
  const effort=(.65+.35*Math.min(1,energy/30))*(weather===2&&!drafting?.83:1)
- const desired=effort*cornerSpeed*(effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1))
- speed+=(desired-speed)*Math.min(1,dt*6)
- let blockedByRider=false
+ // Keep cruising pace separate from temporary boosts, braking and impacts.
+ var cruise=effort*cornerSpeed*pace*terrain(slope)
+ var desired=cruise
+ if(effect>0)desired=Math.max(cruise,level.max*1.5*cornerSpeed)
+ else if(effect<0)desired=Math.min(cruise,level.base)*slowFactor
+ else if(pickupTime>0)desired=Math.max(cruise*1.22,level.max*cornerSpeed)
+ if(brakeTime>0)desired=Math.min(desired,level.max*.5)
+ var blockedByRider=false
  for(const r of riders){
   const gap=r.m-distance
   const rivalSpeed=r.kmh*terrain(grade(r.m))
   r.m+=rivalSpeed*dt/3.6
-  if(effect<=0&&Math.abs(r.l-lane)<.55&&gap>0&&gap<3&&speed>rivalSpeed){
-   speed=rivalSpeed;blockedByRider=true
+  if(effect<=0&&Math.abs(r.l-lane)<.55&&gap>0&&gap<3&&pickupTime<=0&&desired>rivalSpeed){
+   desired=rivalSpeed;blockedByRider=true
   }
  }
+ // Limits in km/h per second, independent of frame rate.
+ var acceleration=effect>0?32:pickupTime>0?24:11
+ var deceleration=brakeTime>0?44:effect<0?38:blockedByRider?26:12
+ speed+=Math.max(-deceleration*dt,Math.min(acceleration*dt,desired-speed))
  distance=Math.min(lengthM,distance+speed*dt/3.6)
  if(next<lengthM-5&&distance>=next-60){
   const l=Math.floor(random()*3)-1
@@ -971,19 +987,27 @@ function step(dt){
    if(o.type==='star'&&effect<=0&&riders.some(r=>r.l===o.l&&r.m>distance&&r.m-distance<3)){
     flash('Bonus bloqué par un rival');continue
    }
-   if(o.type==='boost'){counts.boosts++;stock++;rechargeLeft=0;flash('+1 turbo')}
+   if(o.type==='boost'){
+    counts.boosts++;stock++;rechargeLeft=0
+    if(!brakeTime){
+     effect=Math.max(0,effect)
+     pickupTime=effect+1
+    }
+    flash(brakeTime?'+1 turbo en réserve':'Accélération · +1 turbo')
+   }
    else{bonus+=50*level.mult;flash('★ +'+50*level.mult+' pts')}
   }else if(o.type==='tractor'){
-   speed=pace=level.base*.55;effect=-2.4;flash('Tracteur · dépasse-le sur une autre voie')
+   slowRide(2.4,.4,'Tracteur · freinage fort')
   }else if(o.type==='hole'){
-   effect=-1.5;speed*=.55;flash('Nid-de-poule · choc')
+   slowRide(1.5,.55,'Nid-de-poule · choc')
   }else if(o.type==='gravel'){
-   target=lane>0?0:1;effect=-1;flash('Gravillons · dérapage')
-  }else if(effect<=0||o.type==='banana'){
-   counts[o.type==='banana'?'bananas':'blocks']++
-   if(o.type==='banana')pace=Math.min(level.base,pace)
-   effect=o.type==='cone'?-3:-2
-   flash(o.type==='cone'?'Plot renversé · freinage':'Banane · glissade')
+   slowRide(1,.8,'Gravillons · perte de vitesse')
+  }else if(o.type==='banana'){
+   counts.bananas++
+   slowRide(2,.5,'Banane · glissade')
+  }else if(o.type==='cone'){
+   counts.blocks++
+   slowRide(1.6,.65,'Plot renversé · freinage')
   }
  }
  objects=objects.filter(o=>!o.hit)
@@ -1003,7 +1027,7 @@ function step(dt){
   }
  }
  showTurbo()
- tip.textContent=warning&&bend.sharp&&!turning?'Épingle · glisse ↓ pour freiner à '+Math.floor(limit)+' km/h':timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Chevrons bleus · recharge immédiate':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
+ tip.textContent=warning&&bend.sharp&&!turning?'Épingle · glisse ↓ pour freiner à '+Math.floor(limit)+' km/h':timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Chevrons bleus · recharge immédiate':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = accélération et +1 turbo'
  if(distance>=lengthM)stop(true)
 }
 function drawRace(){
