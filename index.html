@@ -4431,8 +4431,13 @@
 <link rel="stylesheet" href="css/pages/home-album.css?v=20261106-single-album-link">
   <link rel="stylesheet" href="css/immersion.css?v=1">
   <style>
+    .gr-hero-shortcuts {
+      display:flex;align-items:center;justify-content:space-between;
+      width:100%;gap:12px;margin-bottom:16px;
+    }
+    .gr-hero-content .gr-hero-shortcuts a.gr-cafe-link {margin:0;align-self:center}
     .gr-hero-content .gr-sprint-icon {
-      display:inline-block;vertical-align:middle;margin:0 0 16px 14px;
+      display:block;flex:none;
       width:58px;height:58px;border-radius:15px;box-shadow:0 3px 12px #00152466;
     }
     .gr-sprint-icon svg {display:block}
@@ -4536,28 +4541,30 @@
       <p class="gr-hero-subtitle">
         Plusieurs niveaux de difficulté, du rythme tranquille au parcours exigeant.
       </p>
-      <a class="gr-cafe-link" href="cafe.html">
-        <svg aria-hidden="true" width="25" height="25" viewBox="0 0 28 28" fill="none">
-          <path d="M4 10h16v3c0 5-3.1 8-8 8s-8-3-8-8z" fill="currentColor"/>
-          <path d="M19 11h2.5a3 3 0 0 1 0 6H18M3 23h18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
-          <path d="M9.5 7.3C7 5 12 4.8 9.5 2.5M14.5 7.3C12 5 17 4.8 14.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-        Café du Goëlo
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
-      </a>
-      <a href="sprint.html" class="gr-sprint-icon" aria-label="Jouer au Sprint du Goëlo" title="Jouer au Sprint du Goëlo">
-        <svg aria-hidden="true" width="58" height="58" viewBox="0 0 64 64" fill="#092438">
-          <rect width="64" height="64" rx="16" fill="#ccff31"/>
-          <path d="M8 16h6v6H8zm6-6h6v6h-6zm6 6h6v6h-6zm-6 6h6v6h-6z"/>
-          <g fill="none" stroke="#092438" stroke-linecap="round" stroke-linejoin="round">
-            <g stroke-width="3.5"><circle cx="16" cy="43" r="10"/><circle cx="47" cy="43" r="10"/></g>
-            <path d="M30 43l3-10-10-4 11-10 6 8h8" stroke-width="5"/>
-          </g>
-          <circle cx="42" cy="13" r="5"/>
-          <circle cx="52" cy="52" r="11" stroke="#ccff31" stroke-width="2"/>
-          <path d="M49 46.5v11l9-5.5z" fill="white"/>
-        </svg>
-      </a>
+      <div class="gr-hero-shortcuts">
+        <a class="gr-cafe-link" href="cafe.html">
+          <svg aria-hidden="true" width="25" height="25" viewBox="0 0 28 28" fill="none">
+            <path d="M4 10h16v3c0 5-3.1 8-8 8s-8-3-8-8z" fill="currentColor"/>
+            <path d="M19 11h2.5a3 3 0 0 1 0 6H18M3 23h18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M9.5 7.3C7 5 12 4.8 9.5 2.5M14.5 7.3C12 5 17 4.8 14.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Café du Goëlo
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+        </a>
+        <a href="sprint.html" class="gr-sprint-icon" aria-label="Jouer au Sprint du Goëlo" title="Jouer au Sprint du Goëlo">
+          <svg aria-hidden="true" width="58" height="58" viewBox="0 0 64 64" fill="#092438">
+            <rect width="64" height="64" rx="16" fill="#ccff31"/>
+            <path d="M8 16h6v6H8zm6-6h6v6h-6zm6 6h6v6h-6zm-6 6h6v6h-6z"/>
+            <g fill="none" stroke="#092438" stroke-linecap="round" stroke-linejoin="round">
+              <g stroke-width="3.5"><circle cx="16" cy="43" r="10"/><circle cx="47" cy="43" r="10"/></g>
+              <path d="M30 43l3-10-10-4 11-10 6 8h8" stroke-width="5"/>
+            </g>
+            <circle cx="42" cy="13" r="5"/>
+            <circle cx="52" cy="52" r="11" stroke="#ccff31" stroke-width="2"/>
+            <path d="M49 46.5v11l9-5.5z" fill="white"/>
+          </svg>
+        </a>
+      </div>
       <section class="gr-upcoming" aria-labelledby="gr-upcoming-title">
         <div class="gr-upcoming__inner">
           <header class="gr-upcoming__head">
