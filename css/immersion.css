@@ -319,5 +319,22 @@ body :is(.gr-hero, .go-sc-card, .pd-hero, .goelo-mobile-tabbar, .gr-nav) :focus-
   background:none; border:none; font:inherit; color:#e4e9ec; cursor:pointer;
   text-decoration:underline; text-underline-offset:3px;
 }
-#gr-upcoming-rides .ride-tools a.ride-agenda, .go-sc-card .ride-tools a.ride-agenda, .go-sc-card .ride-confirmed { color:#C8F135; }
+#gr-upcoming-rides .ride-tools .ride-agenda, .go-sc-card .ride-tools .ride-agenda, .go-sc-card .ride-confirmed { color:#C8F135; }
 #pd-join-btn { scroll-margin-top:90px; }
+
+dialog.ride-calendar-picker {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto; padding:20px;
+  width:min(92vw,390px); max-height:85dvh; overflow:auto;
+  color:white; background:#151719; border:1px solid #444; border-radius:18px;
+  font:500 1rem/1.4 Inter,sans-serif; text-align:left;
+}
+.ride-calendar-picker::backdrop {background:#000b}
+.ride-calendar-picker h2 {margin:0; font:700 1.65rem/1.1 "Barlow Condensed",sans-serif}
+.ride-calendar-picker :is(p,small) {display:block; color:#d5d9d9; margin:12px 0}
+dialog.ride-calendar-picker :is(a,button):not([hidden]) {
+  display:block; box-sizing:border-box; width:100%; min-height:46px; margin:8px 0 0;
+  padding:12px 8px; border:1px solid #52575b; border-radius:10px; text-align:center;
+  text-decoration:none; color:#fff; background:#222629; cursor:pointer; font:600 .94rem/1.4 Inter,sans-serif;
+}
+dialog.ride-calendar-picker button[hidden] {display:none}
+dialog.ride-calendar-picker button:last-child:not([hidden]) {background:#C8F135;color:#0D0D0D}
