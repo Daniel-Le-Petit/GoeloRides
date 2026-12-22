@@ -1,10 +1,12 @@
 /** Lecture des observations, sans déduire une intention d'une absence d'action. */
 (function (global) {
   'use strict';
-  var pages = { home: 'Accueil', sorties: 'Sorties', parcours: 'Fiche sortie', groupes: 'Groupes', infos: 'Infos pratiques', album: 'Album', cafe: 'Café du Goëlo', profile: 'Mon profil', bookings: 'Mes sorties (inscriptions)', team_rider: 'Mes sorties (gestion)', create_ride: 'Gestion des sorties' };
+  var pages = { home: 'Accueil', sorties: 'Sorties', parcours: 'Fiche sortie', groupes: 'Groupes', infos: 'Infos pratiques', album: 'Album', sprint: 'Sprint du Goëlo', cafe: 'Café du Goëlo', profile: 'Mon profil', bookings: 'Mes sorties (inscriptions)', team_rider: 'Mes sorties (gestion)', create_ride: 'Gestion des sorties' };
   var publicPages = ['home', 'sorties', 'parcours', 'groupes', 'infos', 'album'];
   var features = [
     ['cafe', 'Accès au Café du Goëlo', publicPages, 'Observer si le lien du Café est découvert dans le menu.'],
+    ['sprint', 'Accès au Sprint du Goëlo', ['home'], 'Vérifier si les visiteurs repèrent le jeu sur la page d’accueil.'],
+    ['sprint_start', 'Sprint du Goëlo · Course démarrée', ['sprint'], 'Comparer les visites du jeu et les départs effectifs, défi du jour compris. Les reprises après une pause ne comptent pas.'],
     ['profile', 'Mon profil', publicPages.concat('cafe'), 'Vérifier que le raccourci Mon profil est facilement accessible.'],
     ['my_rides', 'Mes sorties', publicPages.concat('cafe'), 'Comparer les accès depuis le menu et l’onglet Moi du Café ; la destination dépend du rôle.'],
     ['create_ride', 'Créer une sortie (raccourci)', ['home', 'sorties'], 'Vérifier les raccourcis autorisés ; aucun bouton de création dans Mes sorties.'],

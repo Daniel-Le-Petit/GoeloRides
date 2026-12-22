@@ -293,6 +293,9 @@ button:disabled{opacity:.7}
  </div>
 </dialog>
 <script src="js/goelo-config.js"></script>
+<script defer src="js/goelo-journey-insights.js?v=sprint-1"></script>
+<script defer src="js/goelo-activity.js?v=20261102-insights"></script>
+<script defer src="js/goelo-feature-tracking.js?v=sprint-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
@@ -782,6 +785,7 @@ async function play(){
   }))
   objects=[{m:22,l:-1,type:'boost'},{m:22,l:1,type:'star'}]
   next=22+level.gap
+  window.GoeloFeatureTracking?.record('sprint_start','success')
  }
  home.hidden=true
  mode='run';pause.hidden=turbo.hidden=false;intro.hidden=go.hidden=true

@@ -8,8 +8,10 @@ function setup(options={}) {
   const card={getAttribute:key=>({'data-gallery-album':id,'data-album-title':'Sortie '+id,'data-photo-count':'3'}[key])};
   albumTargets.push({isConnected:true,visible:true,closest:selector=>selector==='[data-gallery-album]'?card:null,getBoundingClientRect(){return {width:300,height:50,top:this.visible?10:900,bottom:this.visible?60:950}}});
  }
- const document={readyState:'complete',visibilityState:'visible',referrer:'https://facebook.com/path?private=secret',body:{},querySelector:selector=>selector==='#photo-viewer[open]'&&options.modal?{}:null,querySelectorAll:selector=>options.album&&selector.includes('#gallery .cover')?albumTargets:selector.includes('#pd-gpx-btn')?[target]:[],addEventListener:(key,fn)=>docListeners[key]=fn};
+ const document={readyState:'complete',visibilityState:'visible',referrer:'https://facebook.com/path?private=secret',body:{},querySelector:selector=>selector==='#photo-viewer[open]'&&options.modal?{}:null,querySelectorAll:selector=>options.sprint&&selector.includes('#raceDay')?[target]:options.album&&selector.includes('#gallery .cover')?albumTargets:selector.includes('#pd-gpx-btn')?[target]:[],addEventListener:(key,fn)=>docListeners[key]=fn};
  const c={document,console,location:{pathname:'/parcours.html',hostname:'goelorides.onrender.com',origin:'https://goelorides.onrender.com',href:'https://goelorides.onrender.com/parcours.html?id=r1&private=secret',search:'?id=r1&private=secret'},navigator:{userAgent:options.bot?'Googlebot':'Safari iPhone'},URL,URLSearchParams,crypto:{randomUUID:()=>String(++next)},innerHeight:600,getComputedStyle:()=>({display:'block',visibility:'visible',opacity:'1'}),setTimeout:fn=>{let id=++next;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id),addEventListener:(key,fn)=>listeners[key]=fn,goeloGetSb:()=>({}),IntersectionObserver:class{constructor(cb){intersection=cb}observe(){}unobserve(){}},MutationObserver:class{constructor(cb){mutation=cb}observe(){}},GoeloActivity:{EVENT_TYPES:{RIDE_INFO_OPENED:'RIDE_INFO_OPENED'},logEvent:(_,type,meta)=>{if(options.failure)throw Error('offline');events.push({type,meta});return Promise.resolve()}}};
+ if(options.sprint){c.location.pathname='/sprint.html';c.location.href='https://goelorides.onrender.com/sprint.html';c.location.search='';}
+ if(options.home){c.location.pathname='/';c.location.href='https://goelorides.onrender.com/';c.location.search='';}
  if(options.cafe){c.location.pathname='/cafe.html';c.location.href='https://goelorides.onrender.com/cafe.html?sortie=private123';c.location.search='?sortie=private123';}
  if(options.album){c.location.pathname='/dans-la-roue.html';c.location.href='https://goelorides.onrender.com/dans-la-roue.html';c.location.search='';}
  c.window=c;vm.createContext(c);for(const file of ['goelo-journey-insights','goelo-feature-tracking'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),c);
@@ -83,4 +85,17 @@ test('nouveaux raccourcis : mesure du lien sans contenu privé, même destinatio
  const message={tagName:'BUTTON',disabled:false,getAttribute:()=>null,closest:()=>null};
  const n=cafe.events.length;cafe.docListeners.click({target:{closest:()=>message}});
  assert.equal(cafe.events.length,n);assert(!JSON.stringify(cafe.events).includes('private123'));assert(!JSON.stringify(cafe.events).includes('route_id'));
+});
+test('Sprint : distinguer accès, exposition et départ effectif',()=>{
+ const home=setup({home:true});
+ const link={tagName:'A',href:'https://goelorides.onrender.com/sprint.html',getAttribute:()=>null,closest:s=>s==='a[href="sprint.html"]'?link:null};
+ home.docListeners.click({target:{closest:()=>link}});
+ assert(home.events.some(e=>e.meta.feature==='sprint'&&e.meta.analytics_action==='used'));
+ assert(home.events.some(e=>e.meta.target_page==='sprint'));
+ const game=setup({sprint:true});
+ game.intersect();game.flush();
+ assert(game.events.some(e=>e.meta.feature==='sprint_start'&&e.meta.analytics_action==='exposed'));
+ assert(!game.events.some(e=>e.meta.analytics_action==='used'));
+ for(let i=0;i<2;i++)game.c.GoeloFeatureTracking.record('sprint_start','success');
+ assert.equal(game.events.filter(e=>e.meta.analytics_action==='used').length,1);
 });

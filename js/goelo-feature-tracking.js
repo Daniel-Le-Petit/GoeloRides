@@ -2,8 +2,9 @@
 (function (global) {
   'use strict';
   var doc = global.document, page, pageId, enabled = false, fired = new Set(), targets = new Map(), observer, mutation, timer;
-  var pageNames = { 'index.html': 'home', 'sorties.html': 'sorties', 'parcours.html': 'parcours', 'groupes.html': 'groupes', 'infos-pratiques.html': 'infos', 'dans-la-roue.html': 'album', 'cafe.html': 'cafe', 'profile.html': 'profile', 'my-bookings.html': 'bookings', 'team-rider.html': 'team_rider', 'gestion-sorties.html': 'create_ride' };
+  var pageNames = { 'index.html': 'home', 'sorties.html': 'sorties', 'parcours.html': 'parcours', 'groupes.html': 'groupes', 'infos-pratiques.html': 'infos', 'dans-la-roue.html': 'album', 'cafe.html': 'cafe', 'sprint.html': 'sprint', 'profile.html': 'profile', 'my-bookings.html': 'bookings', 'team-rider.html': 'team_rider', 'gestion-sorties.html': 'create_ride' };
   var navigationRules = [
+    ['sprint', 'a[href="sprint.html"]'],
     ['cafe', 'a[href="cafe.html"]'],
     ['profile', 'a[href="profile.html"]'],
     ['my_rides', '[data-goelo-my-rides] a, a[data-goelo-my-rides], #list a[href="my-bookings.html"], #list a[href="team-rider.html"]'],
@@ -15,6 +16,7 @@
     ['cafe_me', '#app nav [data-action="tab3"]']
   ];
   var rules = navigationRules.concat([
+    ['sprint_start', '#go, #raceDay'],
     ['upcoming', '#gr-upcoming-rides .go-sc-card__title, .so-main .go-sc-card__title'],
     ['participation', '#pd-join-btn, .go-sc-btn--join'], ['polls', '.gr-poll-root h2, .gr-poll-root h3, [data-poll-multi] h2, [data-poll-multi] h3'],
     ['level', '[data-section="niveau_sortie"] .pd-acc__head'], ['gpx', '#pd-gpx-btn'], ['map', '#pd-map'],
@@ -131,7 +133,8 @@
       }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
       observe();
       mutation = new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(observe, 150); });
-      mutation.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      // Les compteurs du jeu changent à chaque image. Ses boutons sont déjà dans le DOM.
+      if (page !== 'sprint') mutation.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     }
     doc.addEventListener('click', click, true);
     doc.addEventListener('visibilitychange', function () { clearTimers(); if (doc.visibilityState === 'visible') { emit('page'); observe(); if (observer) targets.forEach(function (_, el) { observer.unobserve(el); observer.observe(el); }); } });
