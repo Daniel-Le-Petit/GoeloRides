@@ -4435,31 +4435,32 @@
       display:flex;align-items:center;justify-content:space-between;
       width:100%;gap:12px;margin-bottom:16px;
     }
-    .gr-hero-content .gr-hero-shortcuts a.gr-cafe-link {margin:0;align-self:center}
-    .gr-hero-shortcuts .gr-cafe-link svg:first-child,
-    .gr-hero-content .gr-sprint-icon {
-      display:block;flex:none;
-      width:46px;height:46px;border-radius:25%;box-shadow:0 3px 12px #00152466;
+    .gr-hero-shortcuts > a {
+      display:inline-flex;align-items:center;gap:9px;
+      color:white!important;font:600 1rem var(--im-font);text-decoration:none;
+      text-shadow:0 1px 5px #000;
+    }
+    .gr-hero-shortcuts > a:focus-visible {outline:3px solid white;outline-offset:3px}
+    .gr-hero-shortcuts > a > svg {
+      display:block;flex:none;width:46px;height:46px;border-radius:25%;
+      box-shadow:0 3px 12px #00152466;
     }
     .gr-hero-shortcuts .gr-cafe-link svg:first-child {
       box-sizing:border-box;padding:4px;background:#ccff31;color:#092438;
     }
-    .gr-sprint-icon svg {display:block;width:100%;height:100%}
-    .gr-sprint-icon:is(:hover,:focus-visible) {outline:3px solid white;outline-offset:3px}
-    .gr-hero-content a.gr-cafe-link {
-      display:inline-flex; align-items:center; gap:9px; min-height:44px;
-      color:white !important; font:600 1rem var(--im-font); text-decoration:none;
-      margin-bottom:16px; text-shadow:0 1px 5px #000;
+    @media (max-width:600px) {
+      .gr-hero-shortcuts > a {
+        flex:1;flex-direction:column;gap:6px;text-align:center;font-size:.95rem;
+      }
     }
-    .gr-cafe-link svg, #gr-upcoming-rides .home-trace svg { color:var(--im-accent); }
-    .gr-cafe-link svg:last-child { transform:rotate(-45deg); }
+    #gr-upcoming-rides .home-trace svg {color:var(--im-accent)}
     #gr-upcoming-rides a.home-trace {
       display:flex; align-items:center; justify-content:space-between; min-height:44px;
       text-decoration:none; font:600 .9rem var(--im-font); color:white;
       background:transparent!important; border:0!important; padding:0!important;
       text-transform:none!important; letter-spacing:normal!important; box-shadow:none!important;
     }
-    .gr-hero-content a.gr-cafe-link:hover, #gr-upcoming-rides a.home-trace:hover { text-decoration:underline; }
+    .gr-hero-shortcuts > a:hover, #gr-upcoming-rides a.home-trace:hover { text-decoration:underline; }
     #gr-upcoming-rides .go-sc-card__top-actions { width:100%; order:2; margin-top:4px; }
     #gr-upcoming-rides .go-sc-card__top-actions .go-sc-btn--join {
       width:100%; min-height:46px; border-radius:11px!important;
@@ -4552,8 +4553,7 @@
             <path d="M19 11h2.5a3 3 0 0 1 0 6H18M3 23h18" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
             <path d="M9.5 7.3C7 5 12 4.8 9.5 2.5M14.5 7.3C12 5 17 4.8 14.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
-          Café du Goëlo
-          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+          <span>Café du Goëlo</span>
         </a>
         <a href="sprint.html" class="gr-sprint-icon" aria-label="Jouer au Sprint du Goëlo" title="Jouer au Sprint du Goëlo">
           <svg aria-hidden="true" width="58" height="58" viewBox="0 0 64 64" fill="#092438">
@@ -4567,6 +4567,7 @@
             <circle cx="52" cy="52" r="11" stroke="#ccff31" stroke-width="2"/>
             <path d="M49 46.5v11l9-5.5z" fill="white"/>
           </svg>
+          <span>Jouer au Sprint</span>
         </a>
       </div>
       <section class="gr-upcoming" aria-labelledby="gr-upcoming-title">
