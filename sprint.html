@@ -347,10 +347,14 @@ function listPlayers(){
 }
 pseudo.oninput=()=>{pseudo.setCustomValidity('');loadPlayer()}
 listPlayers()
+function startingStock(bank){
+ return Number.isInteger(bank)&&bank>0?bank:1
+}
 function selectLevel(i){
  restoreCourse()
  level=levels[i];data.selected=i
  progress=data.races[i]??={stage:1,points:0,bank:1}
+ progress.bank=startingStock(progress.bank)
  message.textContent=''
  mode='ready';distance=lane=target=effect=0
  intro.hidden=false;$('#place').disabled=false
@@ -813,7 +817,7 @@ async function play(){
   lengthM=350+Math.min(progress.stage-1,12)*50
   $('#turn').textContent=''
   buildCourse()
-  stock=progress.bank
+  stock=startingStock(progress.bank)
   const offset=Math.floor(random()*3)
   riders=Array.from({length:7},(_,i)=>({
    m:7+i*5,l:(i+offset)%3-1,
@@ -844,13 +848,14 @@ function stop(end){
  if(end){
   home.hidden=false
   const pos=rank(),prize=[500,350,250,180,120,80,40,20][pos-1]*level.mult
-  const reward=Math.max(0,4-pos)
+  var reward=Math.max(0,4-pos,1-stock)
   $('#score').textContent='Étape '+progress.stage+' · '+pos+'/8'
   $('#combo').textContent='+'+prize+' pts de place · +'+bonus+' pts de bonus'
   tip.textContent='+'+reward+' turbo'+(reward>1?'s':'')+' · Réserve : '+(stock+reward)
   for(const stat in counts)progress[stat]=(progress[stat]||0)+counts[stat]
   progress.points+=prize+bonus
   progress.stage++;progress.bank=stock+reward
+  if(!daily)document.getElementById('boosts').textContent=progress.boosts.toLocaleString('fr-FR')
   save();best()
   if(daily){
    go.textContent='Retour au départ'
@@ -950,7 +955,7 @@ function step(dt){
   o.hit=true
   if(Math.abs(o.l-lane)>.48)continue
   if(o.type==='star'||o.type==='boost'){
-   if(effect<=0&&riders.some(r=>r.l===o.l&&r.m>distance&&r.m-distance<3)){
+   if(o.type==='star'&&effect<=0&&riders.some(r=>r.l===o.l&&r.m>distance&&r.m-distance<3)){
     flash('Bonus bloqué par un rival');continue
    }
    if(o.type==='boost'){counts.boosts++;stock++;flash('+1 turbo')}
@@ -977,7 +982,7 @@ function step(dt){
  $('#turn').textContent=warning?(bend.dir<0?'← Gauche':'Droite →')+(turning?'':' · '+Math.ceil(bend.start-distance)+' m'):''
  if(warning&&bend.sharp&&!turning)$('#turn').textContent+=' · ↓ '+Math.floor(limit)
  $('#slope').textContent=slope>0?'Montée +'+slope+' %':slope<0?'Descente '+slope+' %':'Plat'
- turbo.textContent=effect>0?'⚡ '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
+ turbo.textContent=effect>0?'⚡ × '+stock+' · '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
  turbo.disabled=effect>0||!stock
  tip.textContent=warning&&bend.sharp&&!turning?'Épingle · glisse ↓ pour freiner à '+Math.floor(limit)+' km/h':timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
  if(distance>=lengthM)stop(true)
