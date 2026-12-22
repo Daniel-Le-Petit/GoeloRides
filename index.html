@@ -4524,8 +4524,11 @@
     #gr-upcoming-rides .go-sc-card__shade,
     #gr-upcoming-rides .go-sc-card__place-lines .go-sc-card__meet { display:none; }
     #gr-upcoming-rides .go-sc-card__place-lines .go-sc-card__place { font-size:.9rem; }
-    #gr-upcoming-rides .go-sc-card__inner { gap:8px; padding:10px; }
-    #gr-upcoming-rides .go-sc-card__title { margin:0; line-height:1.18; }
+    #gr-upcoming-rides .go-sc-card__inner { gap:8px; padding:10px; container-type:inline-size; }
+    #gr-upcoming-rides .go-sc-card__title {
+      margin:0; font:700 clamp(1rem,5vw,1.72rem)/1.18 "Barlow Condensed",sans-serif;
+      font-size:clamp(1rem,6cqi,1.72rem); letter-spacing:normal;
+    }
     #gr-home-album .gr-home-album__heading {color:white;margin-bottom:12px}
     #gr-home-album a.gr-home-album__photo {position:relative;border-radius:12px}
     #gr-home-album a.gr-home-album__photo img {height:clamp(190px,52vw,420px)}
