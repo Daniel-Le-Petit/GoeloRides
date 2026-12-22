@@ -152,7 +152,7 @@ button:disabled{opacity:.7}
   <div><span id="pointsLabel">Points cumulés</span><strong id="points"></strong></div>
   <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
   <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
-  <div>🚧 Blocs rouges et blancs renversés<strong id="blocks"></strong></div>
+  <div>🚧 Plots renversés<strong id="blocks"></strong></div>
  </div>
  <div id="goal"></div>
  <button id="club" hidden>Classement</button>
@@ -606,7 +606,7 @@ function step(dt){
    counts[o.type==='banana'?'bananas':'blocks']++
    if(o.type==='banana')pace=Math.min(level.base,pace)
    effect=o.type==='cone'?-3:-2
-   flash(o.type==='cone'?'Bloc renversé · freinage':'Banane · glissade')
+   flash(o.type==='cone'?'Plot renversé · freinage':'Banane · glissade')
   }
  }
  objects=objects.filter(o=>!o.hit)
