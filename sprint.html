@@ -71,6 +71,34 @@ p{font-size:13px;margin-top:9px}
  #game.ready #levels button{padding:6px 8px}
  .ready #levels{display:block}
 }
+
+#login,#club{display:block;width:100%;margin-top:8px;color:#dcff52;text-align:center;padding:9px;font-size:14px}
+#login[hidden],#club[hidden],#goal:empty,#message:empty{display:none}
+#goal,#message,#target,#refresh{font-size:14px;text-align:center;margin:8px auto;overflow-wrap:anywhere}
+#message{background:#061c30ee;padding:8px;max-width:400px;border-radius:12px}
+#board{width:min(94%,460px);max-height:85dvh;background:#092438;color:white;border:1px solid #537084;border-radius:20px;overflow:auto}
+#board::backdrop{background:#031321d9}
+#board h2{margin:8px 0;font:italic 900 23px Arial}
+#board button{float:right;padding:8px 12px}
+#board p{display:block;text-align:left;clear:both}
+#target,.mine{color:#dcff52;font-weight:bold}
+.mine{background:#254436}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:10px 5px;text-align:right;border-bottom:1px solid #ffffff25}
+td:nth-child(2),th:nth-child(2){text-align:left;overflow-wrap:anywhere}
+#pseudo:read-only{color:#dcff52}
+button:disabled{opacity:.7}
+@media(max-height:600px){
+ #game.ready{gap:4px;padding-block:6px}
+ #pseudo{margin:4px 0;padding:6px}
+ #stats strong{font-size:18px}
+ #stats div{padding-top:4px}
+ #game.ready #club{padding:6px}
+ #goal{margin:4px auto}
+}
+@media(max-height:460px) and (min-width:560px){
+ #game.ready{gap:0}
+}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
@@ -81,16 +109,28 @@ p{font-size:13px;margin-top:9px}
  <input id="pseudo" maxlength="24" required placeholder="Ton pseudo" list="players" autocomplete="off" spellcheck="false">
  <datalist id="players"></datalist>
  <div id="stats" aria-live="polite">
-  <div>Rang local<strong id="standing"></strong></div>
-  <div>Points<strong id="points"></strong></div>
+  <div><span id="rankLabel">Entraînement</span><strong id="standing"></strong></div>
+  <div><span id="pointsLabel">Points locaux</span><strong id="points"></strong></div>
   <div>🍌 Bananes touchées<strong id="bananas"></strong></div>
   <div>⚡ Boosters récupérés<strong id="boosts"></strong></div>
   <div>🚧 Blocs rouges et blancs renversés<strong id="blocks"></strong></div>
  </div>
+ <div id="goal"></div>
+ <button id="club" hidden>Classement</button>
+ <a id="login" href="profile.html">Connecte-toi au club puis reviens jouer pour être classé →</a>
 </div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
+<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
 </main>
+<dialog id="board" aria-labelledby="heading">
+ <form method="dialog"><button>Fermer</button></form>
+ <h2 id="heading">Sprint du Goëlo</h2>
+ <p>Points cumulés sur les trois difficultés depuis le lancement du classement. À égalité de points, le rang est partagé.</p>
+ <div id="target"></div><div id="refresh" role="status"></div>
+ <table><thead><tr><th>Rang</th><th>Pseudo</th><th>Courses</th><th>Points</th></tr></thead><tbody id="table"></tbody></table>
+</dialog>
+<script src="js/goelo-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),go=$('#go'),pause=$('#pause'),tip=$('#tip'),intro=$('#intro')
 let W,H,y,horizon,mode='ready',distance=0,speed=0,pace=0,lane=0,target=0,effect=0,objects=[],next=0,last=0,clock=0,blocked=0
@@ -100,7 +140,7 @@ const levels=[
  {base:34,max:56,gap:20,mult:2},
  {base:44,max:68,gap:18,mult:3}
 ]
-const storageKey='goelo-sprint-profiles-v2',pseudo=$('#pseudo')
+let storageKey='goelo-sprint-profiles-v2',pseudo=$('#pseudo')
 const normalize=name=>name.trim().replace(/\s+/g,' ').normalize('NFC')
 const key=name=>normalize(name).toLocaleLowerCase('fr')
 let profiles=[],legacy,active,level,progress,data,counts
@@ -120,17 +160,19 @@ function save(){
  catch{$('#best').textContent='Session uniquement'}
 }
 function best(){
+ if(board){$('#best').textContent=board.name+' · '+$('#points').textContent+' pts';return}
  $('#best').textContent=(active?active.name+' · ':'')+'★ '+progress.points+' pts'
 }
 function showStats(){
- const ahead=profiles.filter(player=>(player.races[data.selected]?.points||0)>progress.points)
- $('#standing').textContent=progress.points?'#'+(ahead.length+1):'Non classé'
+
+ $('#standing').textContent='Hors classement'
  for(const stat of ['points','bananas','boosts','blocks']){
   $('#'+stat).textContent=(progress[stat]||0).toLocaleString('fr-FR')
  }
 }
 function loadPlayer(){
- active=profiles.find(player=>key(player.name)===key(pseudo.value))
+ active=member?profiles[0]:profiles.find(player=>key(player.name)===key(pseudo.value))
+ if(member&&active)active.name=pseudo.value
  data=active||legacy||{selected:data?.selected??1,races:{}}
  selectLevel(data.selected)
 }
@@ -142,18 +184,19 @@ listPlayers()
 function selectLevel(i){
  level=levels[i];data.selected=i
  progress=data.races[i]??={stage:1,points:0,bank:1}
+ message.textContent=''
  mode='ready';distance=lane=target=effect=0
  intro.hidden=false;$('#place').disabled=false
  $('#score').textContent=$('#combo').textContent=''
  $('#game').classList.add('ready')
  go.textContent='Démarrer la course →'
  showStats()
+ if(board)renderBoard(board)
  tip.textContent='Étape '+progress.stage+' · ★ '+level.mult*50+' pts par étoile · '+progress.bank+' turbo'+(progress.bank>1?'s':'')+' · '+level.max+' km/h'
  best()
  document.querySelectorAll('#levels button').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
 }
 document.querySelectorAll('#levels button').forEach((el,i)=>el.onclick=()=>{home.hidden=true;selectLevel(i)})
-loadPlayer()
 $('#place').onclick=()=>{startPlace=(startPlace+1)%places.length}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(devicePixelRatio,2)
@@ -370,8 +413,18 @@ function activate(){
  flash('Turbo · dépassement libre')
 }
 turbo.onclick=activate
-function play(){
+async function play(){
+ if(busy||dialog.open||mode==='run')return
  if(performance.now()<blocked)return
+ message.textContent=''
+ if(member&&mode!=='paused'){
+  lock(true)
+  try{
+   ticket=(await rpc({action:'start',difficulty_id:data.selected})).ticket
+   if(!ticket)throw Error()
+  }catch{message.textContent='Départ impossible. Vérifie ta connexion et ton pseudo.';return}
+  finally{lock(false)}
+ }
  if(mode==='ready'){
   const name=normalize(pseudo.value)
   if(!name){pseudo.setCustomValidity('Saisis ton pseudo pour démarrer.');pseudo.reportValidity();return}
@@ -429,6 +482,7 @@ function stop(end){
   progress.points+=prize+bonus
   progress.stage++;progress.bank=stock+reward
   save();best()
+  if(member)finishClub(pos,bonus/(50*level.mult))
  }
  blocked=performance.now()+250
 }
@@ -458,6 +512,7 @@ game.onpointermove=game.onpointerup=e=>{
 }
 game.onpointercancel=()=>gesture=null
 onkeydown=e=>{
+ if(dialog.open)return
  if(e.target===pseudo){if(e.key==="Enter")play();return}
  if(e.code==='Space'&&mode==='run'){e.preventDefault();if(!e.repeat)activate();return}
  if(e.code==='Escape')stop(false)
@@ -552,5 +607,94 @@ function frame(now){
  bike()
  requestAnimationFrame(frame)
 }
+let client,member,board,ticket,busy=false
+const dialog=$('#board'),clubButton=$('#club'),message=$('#message')
+function lock(value){
+ busy=value
+ go.disabled=home.disabled=clubButton.disabled=value
+ document.querySelectorAll('#levels button').forEach(button=>button.disabled=value)
+}
+async function rpc(args){
+ const {data:result,error}=await client.rpc('sprint_club',args).abortSignal(AbortSignal.timeout(10000))
+ if(error||!result)throw error||Error('Classement indisponible')
+ return result
+}
+function renderBoard(result){
+ if(!result.rows)throw Error('Profil incomplet')
+ board=result
+ const rows=result.rows,me=rows.find(row=>row.me)
+ const above=rows.filter(row=>row.points>(me?.points||0)).pop()
+ const goal=above?(above.points-(me?.points||0)+1).toLocaleString('fr-FR')+' pts pour dépasser '+above.name:
+  me?'Tu es en tête ! Défends ta place.':'Termine une course pour ouvrir le classement.'
+ $('#goal').textContent=goal
+ $('#standing').textContent=me?'#'+me.pos+' / '+rows.length:'Non classé'
+ $('#points').textContent=(me?.points||0).toLocaleString('fr-FR')
+ best()
+ $('#target').textContent=goal
+ $('#table').replaceChildren()
+ for(const row of rows){
+  const tr=document.createElement('tr')
+  if(row.me)tr.className='mine'
+  for(const value of [row.pos,row.name+(row.me?' · toi':''),row.races,row.points.toLocaleString('fr-FR')]){
+   const td=document.createElement('td')
+   td.textContent=value
+   tr.append(td)
+  }
+  $('#table').append(tr)
+ }
+ clubButton.textContent='🏆 Classement · '+(me?'#'+me.pos+' sur '+rows.length:rows.length+' joueurs')
+}
+clubButton.onclick=async()=>{
+ dialog.showModal()
+ $('#refresh').textContent='Actualisation…'
+ try{renderBoard(await rpc({action:'board'}));$('#refresh').textContent=''}
+ catch{$('#refresh').textContent='Actualisation impossible. Derniers résultats connus.'}
+}
+async function connect(){
+ lock(true)
+ try{
+  const cfg=window.GOELO_CONFIG
+  client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY)
+  const {data:{session},error}=await client.auth.getSession()
+  if(error)throw error
+  if(!session||session.user.is_anonymous)return
+  const result=await rpc({action:'board'})
+  if(result.needs_profile){$('#login').textContent='Choisis un pseudo dans ton profil pour être classé →';return}
+  member=session.user.id
+  storageKey='goelo-sprint-member:'+member
+  profiles=[];legacy=null
+  try{profiles=JSON.parse(localStorage.getItem(storageKey))?.players||[]}catch{}
+  pseudo.value=result.name
+  pseudo.readOnly=true
+  pseudo.removeAttribute('list')
+  $('#players').replaceChildren()
+  $('#login').hidden=true
+  $('#rankLabel').textContent='Rang GoëloRides'
+  $('#pointsLabel').textContent='Points du club'
+  $('label[for=pseudo]').textContent='Pseudo visible au club'
+  clubButton.hidden=false
+  renderBoard(result)
+  loadPlayer()
+  client.auth.onAuthStateChange((event,next)=>{
+   if(next?.user.id!==member)location.reload()
+  })
+ }catch{$('#login').textContent='Club indisponible · Entraînement uniquement · Réessayer';$('#login').href='sprint.html'}
+ finally{lock(false)}
+}
+async function finishClub(place_no,stars){
+ lock(true)
+ message.textContent='Enregistrement…'
+ try{
+  const result=await rpc({action:'finish',race_id:ticket,place_no,stars})
+  renderBoard(result)
+  const open=document.createElement('button')
+  open.textContent=clubButton.textContent
+  open.onclick=clubButton.onclick
+  message.replaceChildren(open,document.createElement('br'),$('#goal').textContent)
+ }catch{message.textContent='Score non confirmé. Vérifie le classement.'}
+ finally{ticket=null;lock(false)}
+}
+loadPlayer()
+connect()
 requestAnimationFrame(frame)
 </script></html>
