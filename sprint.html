@@ -133,6 +133,11 @@ button:disabled{opacity:.7}
  #goal{font-size:12px}
  #leaders{max-height:68px}
 }
+
+#turn{display:none}
+.running #turn:not(:empty){display:block;position:absolute;top:31%;left:4%;background:#d8ff3f;color:#092438;border-radius:20px;padding:6px 10px;font:bold 13px Arial}
+.running :is(#place,#turn,#slope){pointer-events:none}
+@media(max-height:600px){.running #turn:not(:empty){top:33%}}
 </style>
 <main id="game" class="ready">
 <canvas aria-label="Course à vélo sur la côte du Goëlo"></canvas>
@@ -159,7 +164,7 @@ button:disabled{opacity:.7}
  <a id="login" hidden href="sprint.html">Classement indisponible · Réessayer</a>
 </div></div><div id="score"></div><div id="combo"></div></section>
 <button id="place" title="Changer de lieu de départ"></button>
-<span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Glisse ← → pour tourner · ↑ accélérer · ↓ freiner</p></footer>
+<span id="turn"></span><span id="slope"></span><button id="turbo" hidden>⚡ Turbo</button><footer><div id="message" role="status"></div><div id="levels" role="group" aria-label="Difficulté"><button>Facile</button> <button>Sportif</button> <button>Expert</button></div><button id="profileBack" hidden>Profil</button> <button id="go">Démarrer la course →</button><p id="tip">Touche à gauche ou à droite · ↑ accélérer · ↓ freiner</p></footer>
 </main>
 <dialog id="board" aria-labelledby="heading">
  <form method="dialog"><button>Fermer</button></form>
@@ -257,7 +262,8 @@ let startPlace=0
 function landscape(){
  const stage=Math.floor(distance/160),place=(stage+startPlace)%places.length
  const name=places[place]
- if($('#place').textContent!==name)$('#place').textContent=name
+ const caption=mode==='ready'?name+' · '+Math.round((350+Math.min(progress.stage-1,12)*50)*circuits[startPlace].length/350)+' virages':name
+ if($('#place').textContent!==caption)$('#place').textContent=caption
  c.save()
  const scale=Math.min(1,H/740,W/390)
  c.translate(W*(.34-.18*(distance%160)/160),horizon)
@@ -334,34 +340,78 @@ function world(){
  for(let i=0;i<4;i++){let x=W+40-(i*23+d*.09)%(W+100),a=horizon-109+Math.sin(i*8)*13;path(ink,1.7,x-7,a,x,a+3,x+6,a-2)}
  landscape()
 }
-const directions='Glisse ← → pour tourner · ↑ accélérer · ↓ freiner'
+const directions='Touche le côté du virage · ↑ accélérer · ↓ freiner'
 let gesture=null
 // Each lane is projected from the same road coordinates used for contact.
 function scaleAt(m){return 14/(14+m)}
-function X(l,p){return W*(.5+l*.267*p)}
+// Signed bends in travel order, one pattern per starting point.
+const circuits=[
+ [1,-1,1,-1],
+ [-1,1,1,-1,1],
+ [1,1,-1,-1,1,-1],
+ [-1,1,-1,1,-1,1,-1]
+]
+let bends=[],heights=[],offsets=[],heading=[]
+function buildCourse(){
+ const pattern=circuits[startPlace]
+ const n=Math.round(lengthM*pattern.length/350)
+ const span=(lengthM-55)/n
+ bends=Array.from({length:n},(_,i)=>{
+  const start=32+i*span
+  return {start,end:start+span*.68,dir:pattern[(i+progress.stage-1)%pattern.length]}
+ })
+ // Integrate the centreline at one-metre intervals for the camera and riders.
+ heights=[0];offsets=[0];heading=[0]
+ for(let m=0;m<lengthM+110;m++){
+  const bend=bends.find(b=>m>=b.start&&m<b.end)
+  const curve=bend?bend.dir*Math.sin(Math.PI*(m-bend.start)/(bend.end-bend.start)):0
+  heading.push(heading[m]+curve*.014)
+  offsets.push(offsets[m]+heading[m])
+  heights.push(heights[m]+grade(m)/100)
+ }
+}
+function sample(values,m){
+ const i=Math.floor(m)
+ return values[i]+(values[i+1]-values[i])*(m-i)
+}
+function X(l,p){
+ const ahead=14/p-14
+ let shift=0
+ if(mode!=='ready'&&ahead>0){
+  const delta=sample(offsets,distance+ahead)-sample(offsets,distance)-ahead*sample(heading,distance)
+  shift=.37*Math.tanh(delta*p*.17)
+ }
+ return W*(.5+shift+l*.267*p)
+}
 function grade(m){
- if(!lengthM||mode==='ready')return 0
- const f=m/lengthM
+ if(!lengthM||m<15||m>=lengthM-10)return 0
+ const f=(m-15)/(lengthM-25)
  const hill=5+level.mult+Math.min(3,Math.floor((progress.stage-1)/2))
- if(f>.18&&f<.41)return hill
- if(f>.43&&f<.68)return -hill
- if(f>.73&&f<.84)return hill-2
- if(f>.84&&f<.94)return 2-hill
- return 0
+ const waves=Math.round(lengthM/180)+startPlace%2
+ return Math.round(hill*Math.sin(2*Math.PI*f*waves)*(startPlace===2?-1:1))
 }
 function terrain(g){return g>0?1-g*.047:1-g*.035}
 function Y(p){
- const top=H*(.49-grade(distance)*.005)
- return top+(y-top)*p
+ const ahead=14/p-14
+ const climb=mode==='ready'||ahead<=0?0:sample(heights,distance+ahead)-sample(heights,distance)
+ return H*.49+(y-H*.49)*p-H*.047*p*climb
 }
 function strip(l,r,a,b,color){
  path(color,0,X(l,a),Y(a),X(r,a),Y(a),X(r,b),Y(b),X(l,b),Y(b))
 }
 function road(){
  rect(0,Y(.12),W,H,grad(Y(.12),H,'#628746','#1a5447','#103538'))
- strip(-1.6,1.6,.12,2,grad(Y(.12),H,'#75818a','#354458','#142238'))
+ const asphalt=grad(Y(.12),H,'#75818a','#354458','#142238')
+ // Trace both edges in perspective so the surface follows each bend.
+ function ribbon(left,right,color){
+  c.beginPath()
+  for(let m=100;m>=-8;m-=2)c.lineTo(X(left,scaleAt(m)),Y(scaleAt(m)))
+  for(let m=-8;m<=100;m+=2)c.lineTo(X(right,scaleAt(m)),Y(scaleAt(m)))
+  c.fillStyle=color;c.fill()
+ }
+ ribbon(-1.6,1.6,asphalt)
  for(const side of [-1,1]){
-  strip(side*1.52,side*1.58,.12,2,white)
+  ribbon(side*1.52,side*1.58,white)
   for(let m=84-distance%4;m>-6;m-=4){
    const a=scaleAt(m),b=scaleAt(m+1.9)
    strip(side*.5-.014,side*.5+.014,a,b,'#dbe1da')
@@ -385,7 +435,8 @@ function bike(rival){
  if(!rival&&effect>0){
   for(const s of [-1,1])path('#69ffff',4,s*8,-10,s*19,28,s*27,44)
  }
- if(!rival)c.rotate((target-lane)*.22)
+ const bend=mode==='ready'?null:bends.find(b=>distance>=b.start&&distance<b.end)
+ if(!rival)c.rotate((target-lane)*.22+(bend?bend.dir*.15:0))
  path(ink,12,0,-46,0,-4);path('#728292',3,0,-44,0,-5)
  path(lime,4,-9,-44,0,-12,9,-44)
  path(ink,6,-27,-65,27,-65)
@@ -488,6 +539,8 @@ async function play(){
   distance=lane=target=effect=bonus=timer=brakeTime=0
   speed=pace=level.base
   lengthM=350+Math.min(progress.stage-1,12)*50
+  $('#turn').textContent=''
+  buildCourse()
   stock=progress.bank
   const offset=Math.floor(Math.random()*3)
   riders=Array.from({length:7},(_,i)=>({
@@ -551,7 +604,11 @@ game.onpointermove=game.onpointerup=e=>{
  if(!gesture||gesture.id!==e.pointerId)return
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
  if(Math.max(Math.abs(dx),Math.abs(dy))>=22){steer(dx,dy);gesture=null}
- if(e.type==='pointerup')gesture=null
+ if(e.type==='pointerup'&&gesture){
+  const bounds=game.getBoundingClientRect()
+  steer(gesture.x<bounds.left+bounds.width/2?-1:1,0)
+  gesture=null
+ }
 }
 game.onpointercancel=()=>gesture=null
 onkeydown=e=>{
@@ -574,7 +631,11 @@ function step(dt){
   pace=Math.min(level.max,pace+dt*(level.max-level.base)/14)
  }
  const turboSpeed=turboStart+(level.max*1.5-turboStart)*(1-effect/3)
- const desired=effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1)
+ const bend=bends.find(b=>distance<b.end)
+ const turning=bend&&distance>=bend.start
+ const outside=turning&&lane*bend.dir<-.5
+ const cornerSpeed=turning?1-(1-lane*bend.dir)*.15:1
+ const desired=cornerSpeed*(effect>0?turboSpeed:pace*terrain(slope)*(effect<0 ? .45 : 1))
  speed+=(desired-speed)*Math.min(1,dt*6)
  let blockedByRider=false
  for(const r of riders){
@@ -612,10 +673,12 @@ function step(dt){
  objects=objects.filter(o=>!o.hit)
  $('#score').textContent=rank()+'/8 · '+Math.ceil(lengthM-distance)+' m'
  $('#combo').textContent=Math.round(speed)+' km/h · +'+bonus+' pts · Étape '+progress.stage
- $('#slope').textContent=slope>0?'↗ Montée +'+slope+' %':slope<0?'↘ Descente '+slope+' %':'→ Plat'
+ const warning=bend&&bend.start-distance<=26
+ $('#turn').textContent=warning?(bend.dir<0?'← Gauche':'Droite →')+(turning?'':' · '+Math.ceil(bend.start-distance)+' m'):''
+ $('#slope').textContent=slope>0?'Montée +'+slope+' %':slope<0?'Descente '+slope+' %':'Plat'
  turbo.textContent=effect>0?'⚡ '+effect.toFixed(1)+' s':'⚡ Turbo × '+stock
  turbo.disabled=effect>0||!stock
- tip.textContent=timer>0?notice:blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
+ tip.textContent=timer>0?notice:outside?'Virage trop large · touche à '+(bend.dir<0?'gauche':'droite'):blockedByRider?'Change de voie ou utilise un turbo !':!stock&&effect<=0?'Réserve vide · ↑ accélérer ou vise les chevrons':distance<60?directions:'★ +'+level.mult*50+' pts · Chevrons bleus = turbo'
  if(distance>=lengthM)stop(true)
 }
 function drawRace(){
