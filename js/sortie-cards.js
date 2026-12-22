@@ -257,15 +257,15 @@
     return buildTopActions(card, opts) + buildSecondaryActions(card, opts);
   }
 
-  function homeGroupDots(card, fallback) {
+  function homeGroupBadges(card, fallback) {
     var label = String(card.group || '').toLowerCase();
     var keys = ['blanc', 'vert', 'bleu', 'rouge'].filter(function (key) {
       return new RegExp('\\b' + key + '(?:s|e|es)?\\b').test(label);
     });
     if (!keys.length) return escapeHtml(fallback);
-    var names = keys.map(function (key) { return key.charAt(0).toUpperCase() + key.slice(1); });
-    return '<span class="go-sc-group-dots" role="img" aria-label="' + escapeHtml('Groupe' + (keys.length > 1 ? 's ' : ' ') + names.join(', ')) + '" title="' + escapeHtml(names.join(' · ')) + '">' +
-      keys.map(function (key) { return '<span class="go-sc-group-dot go-sc-group-dot--' + key + '" aria-hidden="true"></span>'; }).join('') + (keys.length > 1 ? ' Groupes ' : ' Groupe ') + names.join(', ') + '</span>';
+    return keys.map(function (key) {
+      return '<span class="home-group home-group--' + key + '">Groupe ' + key.charAt(0).toUpperCase() + key.slice(1) + '</span>';
+    }).join(' ');
   }
 
   function buildCardHtml(card, opts) {
@@ -312,6 +312,7 @@
       ? '<span class="go-sc-card__meta-time">' + CLOCK_SVG + escapeHtml(time) + "</span>"
       : "";
 
+    var showWeather = !home || (card.weather && card.weather.status === "ok" && card.weather.score);
     var metaSep = '<span class="go-sc-card__meta-sep" aria-hidden="true"></span>';
 
     return (
@@ -325,9 +326,8 @@
               '<div class="go-sc-card__meta">' +
                 metaTime +
                 (metaTime ? metaSep : "") +
-                weatherInlineHtml(card.weather) +
-                metaSep +
-                '<span class="go-sc-card__meta-group go-sc-card__meta-group--' + gk + '">' + (opts.groupDots ? homeGroupDots(card, groupFull) : escapeHtml(groupFull)) + "</span>" +
+                (showWeather ? weatherInlineHtml(card.weather) + metaSep : "") +
+                '<span class="go-sc-card__meta-group go-sc-card__meta-group--' + gk + '">' + (opts.groupDots ? homeGroupBadges(card, groupFull) : escapeHtml(groupFull)) + "</span>" +
                 statutBadge +
                 cancelBadge +
               "</div>" +

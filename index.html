@@ -4431,6 +4431,16 @@
 <link rel="stylesheet" href="css/pages/home-album.css?v=20261106-single-album-link">
   <link rel="stylesheet" href="css/immersion.css?v=1">
   <style>
+    .app-main--home .gr-hero-headline, #gr-upcoming-title {
+      letter-spacing:.01em; word-spacing:.04em; font-weight:700; line-height:1.12;
+    }
+    #gr-upcoming-rides .home-group {
+      display:inline-block; padding:4px 9px; border-radius:99px; white-space:nowrap;
+      color:#f2f4f6; background:#ffffff16; font:600 .76rem/1.2 var(--im-font);
+    }
+    #gr-upcoming-rides .home-group--vert { color:#9ce7a8; background:#21402c; }
+    #gr-upcoming-rides .home-group--bleu { color:#acd5ff; background:#203853; }
+    #gr-upcoming-rides .home-group--rouge { color:#ffb5af; background:#502b30; }
     .app-main--home .gr-hero-headline { margin:0 0 clamp(22px,3.5svh,38px); }
     .app-main--home .gr-hero-bg::after {
       background:linear-gradient(90deg,#030508c9,transparent 78%),
@@ -4476,10 +4486,10 @@
       .gr-hero-shortcuts > a {flex-direction:row;gap:12px}
     }
     #gr-upcoming-rides .home-trace svg {color:var(--im-accent)}
-    #gr-upcoming-rides a.home-trace {
+    #gr-upcoming-rides a.home-trace.go-sc-btn--voir {
       display:flex; align-items:center; justify-content:space-between; min-height:44px;
       text-decoration:none; font:600 .9rem var(--im-font); color:white;
-      background:transparent!important; border:1px solid #687077!important; padding:8px 14px!important; border-radius:14px!important;
+      background:transparent!important; border:1px solid #ffffff40!important; padding:8px 14px!important; border-radius:14px!important;
       text-transform:none!important; letter-spacing:normal!important; box-shadow:none!important;
     }
     .gr-hero-shortcuts > a:hover, #gr-upcoming-rides a.home-trace:hover { text-decoration:underline; }
@@ -4830,7 +4840,7 @@
   <script src="js/goelo-sortie-dates.js"></script>
   <script src="js/goelo-levels.js?v=20260801-multi-1"></script>
   <script src="js/goelo-pseudo-participation.js?v=join-options-1"></script>
-  <script src="js/sortie-cards.js?v=mobile-2"></script>
+  <script src="js/sortie-cards.js?v=mobile-3"></script>
   <script src="js/goelo-poll.js?v=20261102-insights"></script>
   <script src="js/goelo-poll-multi.js?v=20261102-insights"></script>
   <script src="js/home.js?v=mobile-2"></script>
