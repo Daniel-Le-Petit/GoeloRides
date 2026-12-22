@@ -4432,6 +4432,21 @@
 <link rel="stylesheet" href="css/pages/home-album.css?v=20261106-single-album-link">
   <link rel="stylesheet" href="css/immersion.css?v=agenda-3">
   <style>
+    @media (pointer:coarse) {
+      html.site-retheme, html.site-retheme body {
+        overflow-x:clip;
+        overscroll-behavior-x:none;
+        touch-action:manipulation;
+      }
+      body > .app-shell, .app-main--home .gr-hero-content {
+        min-width:0; max-width:100%; box-sizing:border-box;
+      }
+      /* Éviter le zoom automatique de Safari à la saisie sans bloquer le pincement. */
+      html.site-retheme body :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+        font-size:max(16px,1rem)!important;
+      }
+      #gr-upcoming-rides { overscroll-behavior-x:contain; }
+    }
     .app-main--home .gr-hero-headline, #gr-upcoming-title {
       letter-spacing:.01em; word-spacing:.04em; font-weight:700; line-height:1.12;
     }
