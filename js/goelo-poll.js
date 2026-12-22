@@ -36,16 +36,16 @@
     var L = levels();
     if (isSchedulePoll(slug)) {
       return L.SCHEDULE_POLL_QUESTION
-        || "Quel jour et quelle heure vous conviennent le mieux pour les sorties GoëloRides ?";
+        || "Quel jour et quelle heure te conviennent le mieux pour les sorties GoëloRides ?";
     }
     return L.POLL_QUESTION
-      || "Quelle sortie vous ferait vraiment venir rouler avec GoëloRides ?";
+      || "Quelle sortie te ferait vraiment venir rouler avec GoëloRides ?";
   }
 
   function defaultCta(slug) {
     return isSchedulePoll(slug)
-      ? "👉 Votez pour votre créneau préféré."
-      : "👉 Votez pour votre format préféré.";
+      ? "👉 Vote pour ton créneau préféré."
+      : "👉 Vote pour ton format préféré.";
   }
 
   function uuidv4() {
@@ -204,7 +204,7 @@
 
     if (myOpt) {
       html +=
-        '<p class="gr-poll__mine-line">Votre choix : ' +
+        '<p class="gr-poll__mine-line">Ton choix : ' +
         '<span class="gr-poll__mine-choice">' +
         escapeHtml((myOpt.emoji ? myOpt.emoji + " " : "") + myOpt.label) +
         "</span></p>";
@@ -250,9 +250,9 @@
         html += '<span class="gr-poll__pct">' + pct + "&nbsp;%</span>";
       }
       
-      // Badge "Votre choix" (si sélectionné)
+      // Badge "Ton choix" (si sélectionné)
       if (isMine) {
-        html += '<span class="gr-poll__badge">Votre choix</span>';
+        html += '<span class="gr-poll__badge">Ton choix</span>';
       }
       
       html += "</button>";

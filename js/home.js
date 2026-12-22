@@ -197,15 +197,13 @@
   async function fetchUpcomingSorties() {
     var sb = getSb();
     if (!sb) {
-      console.warn("[GoëloHome] Supabase non disponible");
-      return [];
+      throw new Error("Supabase non disponible");
     }
 
     var res = await sb.rpc("routes_upcoming_homepage", { p_limit: 3 });
 
     if (res.error) {
-      console.error("[GoëloHome] routes_upcoming_homepage:", res.error);
-      return [];
+      throw res.error;
     }
 
     var data = res.data;
@@ -338,6 +336,7 @@
   }
 
   function renderUpcomingSorties() {
+    if (upcomingState.loadingOrFailed) return;
     var root = document.getElementById("gr-upcoming-rides");
     if (!root || !window.GoeloSortieCards) return;
 
@@ -405,8 +404,13 @@
     var root = document.getElementById("gr-upcoming-rides");
     if (!root) return;
 
+    upcomingState.loadingOrFailed = true;
+    var sub = document.getElementById("gr-upcoming-sub");
+    if (sub) sub.textContent = "Chargement…";
+    root.textContent = "";
     try {
       upcomingState.sorties = await fetchUpcomingSorties();
+      upcomingState.loadingOrFailed = false;
       renderUpcomingSorties();
 
       Promise.all([
@@ -452,16 +456,19 @@
     } catch (err) {
       console.error("[GoëloHome] initUpcomingSorties:", err);
       upcomingState.sorties = [];
-      renderUpcomingSorties();
+      upcomingState.loadingOrFailed = true;
+      if (sub) sub.textContent = "";
+      root.innerHTML = '<p>Impossible de charger les sorties.</p><button type="button" class="gr-btn gr-btn--ghost">Réessayer</button>';
+      root.querySelector("button").addEventListener("click", initUpcomingSorties);
+      _syncUpcomingNav();
     }
-
-    _bindUpcomingNav();
     refreshHomeScrollTracking();
   }
 
   function _init() {
     _bindLogoutButtons();
     initHomePageTracking();
+    _bindUpcomingNav();
     initUpcomingSorties();
 
     if (window.GoeloPoll) {

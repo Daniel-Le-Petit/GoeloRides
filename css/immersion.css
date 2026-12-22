@@ -1,8 +1,8 @@
 /* Immersion — surcouche visuelle. Conserver les couleurs métier des niveaux,
    des rôles et des alertes ainsi que les états masqués et désactivés. */
 :root {
-  --im-accent: #ccff31;
-  --im-ink: #090a0b;
+  --im-accent: #C8F135;
+  --im-ink: #0D0D0D;
   --im-panel: #16181a;
   --im-line: #34383c;
   --im-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -21,16 +21,6 @@ html body .goelo-navbar.gr-nav--hero {
   background: linear-gradient(#07121faa, transparent);
   border: 0;
 }
-/* brand.css impose les propriétés du logo avec !important. */
-html body :is(.goelo-navbar.gr-nav, .nav, .topbar, .bar, .gr-nav, .gr-mobile-drawer)
-:is(.gr-nav__logo, .nav__logo, .topbar-logo, .gr-mobile-drawer__logo) {
-  font-family: var(--im-font) !important;
-  font-size: clamp(1.05rem, 5vw, 1.36rem) !important;
-  letter-spacing: -.055em !important;
-}
-html body :is(.goelo-navbar.gr-nav, .nav, .topbar, .bar, .gr-nav)
-:is(.gr-nav__logo, .nav__logo, .topbar-logo) span { color: white !important; }
-
 body :is(.gr-page-header, .page-header, .admin-hub-heading) {
   background: linear-gradient(115deg, #090a0b, #18212a);
   color: #fff;
@@ -38,7 +28,7 @@ body :is(.gr-page-header, .page-header, .admin-hub-heading) {
 }
 body :is(.gr-page-header h1, .page-header h1, .page-title, .gallery-header + main h1,
           .pd-title, .gr-card__title, .info-card__title, .admin-hub-group h2) {
-  font-family: var(--im-font);
+  font-family: "Barlow Condensed", sans-serif;
   font-weight: 800;
   font-style: normal;
   text-transform: none;
@@ -304,4 +294,11 @@ body :is(.gr-hero, .go-sc-card, .pd-hero, .goelo-mobile-tabbar, .gr-nav) :focus-
   outline: 3px solid var(--im-accent);
   outline-offset: 2px;
   box-shadow: 0 0 0 3px #090a0b;
+}
+
+/* Barre des rubriques sans feuille de style de navigation dédiée. */
+.goelo-mobile-tabbar.public-tabs { display:none; }
+@media (max-width:768px) {
+  .goelo-mobile-tabbar.public-tabs { display:flex; position:fixed; inset:auto 0 0; z-index:200; }
+  body:has(.public-tabs) { padding-bottom:calc(64px + env(safe-area-inset-bottom,0px)); }
 }

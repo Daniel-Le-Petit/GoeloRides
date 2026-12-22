@@ -5,16 +5,18 @@
   "use strict";
 
   var NAV_LINKS = [
-    { id: "sorties", label: "Sorties", href: "sorties.html" },
-    { id: "albums", label: "Album du groupe", href: "dans-la-roue.html" },
     { id: "groupes", label: "Groupes", href: "groupes.html" },
-    { id: "infos", label: "Infos pratiques", href: "infos-pratiques.html" }
+    { id: "sorties", label: "Sorties", href: "sorties.html" },
+    { id: "infos", label: "Infos pratiques", href: "infos-pratiques.html" },
+    { id: "albums", label: "Album du groupe", href: "dans-la-roue.html" }
   ];
 
   var ACCOUNT_LINKS = [
     { label: "Le Café du Goëlo", href: "cafe.html" },
     { id: "profile", label: "Mon profil", href: "profile.html" },
-    { id: "bookings", label: "Mes sorties", href: "my-bookings.html", personal: true }
+    { id: "bookings", label: "Mes sorties", href: "my-bookings.html", personal: true },
+    { label: "Créer une sortie", href: "gestion-sorties.html?mode=create", access: "create" },
+    { label: "Panneau Admin", href: "admin.html", access: "admin" }
   ];
 
   var ROLE_ICON = "\uD83D\uDC65 ";
@@ -62,10 +64,15 @@
     return "default";
   }
 
+  function accountAccess(link) {
+    if (link.access) return ' data-goelo-access="' + link.access + '" hidden style="display:none"';
+    return link.personal ? ' data-goelo-my-rides hidden style="display:none"' : "";
+  }
+
   function navLinkHtml(link, activeId) {
     var current = link.id === activeId ? ' aria-current="page"' : "";
     var ext = link.external ? ' target="_blank" rel="noopener noreferrer"' : "";
-    var personal = link.personal ? ' data-goelo-my-rides hidden style="display:none"' : "";
+    var personal = accountAccess(link);
     return '<li' + personal + '><a href="' + link.href + '"' + current + ext + ">" + link.label + "</a></li>";
   }
 
@@ -84,7 +91,7 @@
     var links = NAV_LINKS.map(function (l) { return navLinkHtml(l, activeId); }).join("");
 
     var accountDesktop = ACCOUNT_LINKS.map(function (l) {
-      var personal = l.personal ? ' data-goelo-my-rides hidden style="display:none"' : "";
+      var personal = accountAccess(l);
       return '<a role="menuitem" href="' + l.href + '"' + personal + '>' + l.label + "</a>";
     }).join("");
 
@@ -406,6 +413,12 @@
     if (user && r === "visitor") r = "user";
     var isVisitor = !user || r === "visitor";
     syncMyRides(r, user, pending);
+    global.document.querySelectorAll("[data-goelo-access]").forEach(function (item) {
+      var allowed = !pending && !!user && (r === "admin" || (r === "team_rider" && item.dataset.goeloAccess === "create"));
+      item.hidden = !allowed;
+      item.style.display = allowed ? "" : "none";
+    });
+
 
     var connect = global.document.querySelector("[data-goelo-navbar-connect]");
     var session = global.document.querySelector("[data-goelo-user-session]");

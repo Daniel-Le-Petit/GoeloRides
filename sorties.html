@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Découvrez les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Comparez les parcours, les distances et les dénivelés avant de vous inscrire.">
+  <meta name="description" content="Découvre les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Compare les parcours, les distances et les dénivelés avant de t’inscrire.">
   <meta name="theme-color" content="#0D0D0D">
   <link rel="manifest" href="/manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="fr_FR">
   <meta property="og:site_name" content="GoëloRides">
   <meta property="og:title" content="Calendrier des sorties vélo sur la Côte du Goëlo · GoëloRides">
-  <meta property="og:description" content="Découvrez les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Comparez les parcours, les distances et les dénivelés avant de vous inscrire.">
+  <meta property="og:description" content="Découvre les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Compare les parcours, les distances et les dénivelés avant de t’inscrire.">
   <meta property="og:url" content="https://goelorides.onrender.com/sorties.html">
   <meta property="og:image" content="https://goelorides.onrender.com/assets/hero-accueil.png">
   <meta property="og:image:alt" content="GoëloRides sur la Côte du Goëlo">
@@ -26,7 +26,7 @@
     "@type": "CollectionPage",
     "url": "https://goelorides.onrender.com/sorties.html",
     "name": "Calendrier des sorties vélo sur la Côte du Goëlo",
-    "description": "Découvrez les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Comparez les parcours, les distances et les dénivelés avant de vous inscrire.",
+    "description": "Découvre les prochaines sorties vélo au départ de Saint-Quay-Portrieux. Compare les parcours, les distances et les dénivelés avant de t’inscrire.",
     "inLanguage": "fr-FR",
     "isPartOf": {
       "@id": "https://goelorides.onrender.com/#website"
@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="css/pages/pseudo-participation.css?v=join-options-1">
   <link rel="stylesheet" href="css/components/brand.css?v=20261030-footer">
   <link rel="stylesheet" href="css/immersion.css?v=1">
+  <style>#so-aside[hidden] {display:none} #sorties-list {grid-column:1} .so-layout:has(#so-aside[hidden]) {grid-template-columns:minmax(0,1fr)}</style>
 </head>
 <body>
 
@@ -61,12 +62,6 @@
       <li><a href="infos-pratiques.html">Infos pratiques</a></li>
       <li hidden><a href="my-bookings.html" style="color:#fff;">Mes sorties</a></li>
     </ul>
-    <!-- Réservé Team Riders : grisé + cadenas si non connecté
-         (popup contextuel « Mode Team Rider requis » au survol / clic) -->
-    <a href="gestion-sorties.html" class="gr-nav__cta is-locked" id="nav-create-sortie" data-lock="create" aria-disabled="true">
-      <span class="gr-nav__cta-lock" aria-hidden="true">🔒</span>
-      Créer une sortie
-    </a>
   </nav>
 
   <!-- ── EN-TÊTE ── -->
@@ -107,7 +102,7 @@
 
     <div class="so-messenger" id="go-messenger-compact" hidden>
       <p class="so-messenger__text">
-        Une question sur une sortie ? Rejoignez le groupe Messenger GoëloRides
+        Une question sur une sortie ? Rejoins le groupe Messenger GoëloRides
       </p>
       <button type="button" class="go-sc-btn go-sc-btn--ghost go-messenger__btn" data-goelo-messenger-open>
         💬 Rejoindre le groupe Messenger
@@ -122,7 +117,7 @@
       </div>
 
       <!-- Colonne droite grisée : actions réservées aux Team Riders -->
-      <aside class="so-aside" id="so-aside" aria-label="Actions Membres GoëloRides">
+      <aside class="so-aside" id="so-aside" hidden aria-label="Actions Membres GoëloRides">
         <div class="so-aside__lock" aria-hidden="true">🔒</div>
         <p class="so-aside__title">Réservé aux<br>Ride Leaders</p>
         <p class="so-aside__text">Créer, modifier ou annuler une sortie nécessite l'accès Membres GoëloRides.</p>
@@ -190,21 +185,21 @@
   4. ***-rider.js    → écoute goelo:role-ready, lit GOELO_ROLE
 -->
   <script src="js/goelo-config.js?v=20261106-participation-push"></script>
-  <script src="js/goelo-messenger.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/goelo-auth-state.js"></script>
 <script src="js/auth.js?v=join-options-1"></script>
 <script src="js/goelo-profile.js"></script>
 <script src="js/goelo-ui.js"></script>
 <script src="js/goelo-navbar.js"></script>
+  <script src="js/goelo-messenger.js"></script>
   <script src="js/signup-participants.js"></script>
   <script src="js/goelo-journey-insights.js?v=20261219-navigation"></script>
 <script src="js/goelo-activity.js?v=20261102-insights"></script>
   <script src="js/goelo-weather.js"></script>
   <script src="js/goelo-sortie-dates.js"></script>
   <script src="js/goelo-pseudo-participation.js?v=join-options-1"></script>
-  <script src="js/sortie-cards.js?v=join-options-1"></script>
-  <script src="js/sorties.js?v=join-options-1"></script>
+  <script src="js/sortie-cards.js?v=mobile-2"></script>
+  <script src="js/sorties.js?v=mobile-2"></script>
   <script src="js/goelo-swipe-nav.js" defer></script>
   <script>
     window.GOELO_ONESIGNAL_APP_ID = "";

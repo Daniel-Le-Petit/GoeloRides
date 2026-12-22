@@ -141,9 +141,9 @@
     var selected = asIdSet(hasSubmitted ? state.my_option_ids : state.draft_ids);
     var question = (poll.question && String(poll.question).trim())
       || levels().MOTIVATION_POLL_QUESTION
-      || "Qu'est-ce qui vous ferait venir rouler avec nous ?";
+      || "Qu'est-ce qui te ferait venir rouler avec nous ?";
     var freePrompt = levels().MOTIVATION_FREE_PROMPT
-      || "Autre chose ? Dites-nous ce qui vous donnerait envie de venir…";
+      || "Autre chose ? Dis-nous ce qui te donnerait envie de venir…";
 
     var html = "";
     html += '<div class="gr-poll gr-poll--multi">';
@@ -152,7 +152,7 @@
     if (hasSubmitted) {
       html += '<p class="gr-poll__cta-line">Merci ! Voici les réponses de la communauté.</p>';
     } else {
-      html += '<p class="gr-poll__cta-line">👉 Cochez tout ce qui compte pour vous.</p>';
+      html += '<p class="gr-poll__cta-line">👉 Coche tout ce qui compte pour toi.</p>';
     }
 
     html += '<div class="gr-poll__list gr-poll__list--checks" role="group" aria-label="Motivations">';
@@ -173,7 +173,7 @@
         html += '<span class="gr-poll__label">' + escapeHtml(opt.label) + "</span>";
         html += "</span>";
         html += '<span class="gr-poll__pct">' + pct + "&nbsp;%</span>";
-        if (isMine) html += '<span class="gr-poll__badge">Votre choix</span>';
+        if (isMine) html += '<span class="gr-poll__badge">Ton choix</span>';
         html += "</div>";
         html += '<div class="gr-poll__bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div>';
       } else {
@@ -206,7 +206,7 @@
       html += '<p class="gr-poll__hint" data-multi-hint hidden></p>';
     } else if (state.my_free_text) {
       html +=
-        '<p class="gr-poll__mine-line">Votre précision : ' +
+        '<p class="gr-poll__mine-line">Ta précision : ' +
         '<span class="gr-poll__mine-choice">' + escapeHtml(state.my_free_text) + "</span></p>";
       html +=
         '<button type="button" class="gr-poll__edit" data-multi-edit>Modifier ma réponse</button>';
@@ -248,7 +248,7 @@
     syncDraftFromDom(root);
     var ids = state.draft_ids || [];
     if (!ids.length) {
-      setHint(root, "Cochez au moins une réponse.", true);
+      setHint(root, "Coche au moins une réponse.", true);
       return;
     }
 
@@ -275,7 +275,7 @@
       var data = res.data || {};
       if (data.ok === false) {
         trackResult("polls", "error");
-        setHint(root, data.error === "no_options" ? "Cochez au moins une réponse." : (data.error || "Échec"), true);
+        setHint(root, data.error === "no_options" ? "Coche au moins une réponse." : (data.error || "Échec"), true);
         return;
       }
       if (data.ok === true || Array.isArray(data.my_option_ids) && data.my_option_ids.length) trackResult("polls", "success");

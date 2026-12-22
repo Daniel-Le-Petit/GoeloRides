@@ -128,14 +128,14 @@
       if (score === "difficult") return "Difficile";
       return "—";
     };
-    if (!weather || weather.status === "loading") {
-      return '<span class="go-sc-wx">Temps <span class="go-sc-wx__dot go-sc-wx__dot--na" aria-hidden="true"></span></span>';
+    if (weather && weather.status === "loading") {
+      return '<span class="go-sc-wx">Météo en cours…</span>';
     }
-    if (weather.status !== "ok" || !weather.score) {
-      return '<span class="go-sc-wx">Temps <span class="go-sc-wx__dot go-sc-wx__dot--na" aria-hidden="true"></span></span>';
+    if (!weather || weather.status !== "ok" || !weather.score) {
+      return '<span class="go-sc-wx">Météo <span class="go-sc-wx__dot go-sc-wx__dot--na" aria-hidden="true"></span> indisponible</span>';
     }
     return (
-      '<span class="go-sc-wx">Temps <span class="go-sc-wx__dot go-sc-wx__dot--' + escapeAttr(weather.score) + '" aria-hidden="true"></span> ' +
+      '<span class="go-sc-wx">Météo <span class="go-sc-wx__dot go-sc-wx__dot--' + escapeAttr(weather.score) + '" aria-hidden="true"></span> ' +
       escapeHtml(wxLabel(weather.score)) + "</span>"
     );
   }
@@ -181,7 +181,7 @@
     return card.date < now;
   }
 
-  /** Boutons principaux en haut à droite (Voir · Je participe!). */
+  /** Boutons principaux en haut à droite (Voir · Je participe !). */
   function buildTopActions(card, opts) {
     opts = opts || {};
     var role = getUserRole();
@@ -202,9 +202,9 @@
 
     var guestJoined = global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id);
     if ((role === "visitor" || guestJoined) && !isSortiePassed(card)) {
-      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Je participe!') + '</button>');
+      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Je participe !') + '</button>');
     } else if (!isSortiePassed(card) && (opts.trackSource === "home" || (role === "user" && !joined))) {
-      var label = joined ? "Inscrit ✓" : "Je participe!";
+      var label = joined ? "Inscrit ✓" : "Je participe !";
       parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">' + label + '</a>');
     }
 
@@ -262,11 +262,10 @@
     var keys = ['blanc', 'vert', 'bleu', 'rouge'].filter(function (key) {
       return new RegExp('\\b' + key + '(?:s|e|es)?\\b').test(label);
     });
-    if (!keys.length && ['blanc', 'vert', 'bleu', 'rouge'].indexOf(card.groupKey) !== -1) keys.push(card.groupKey);
     if (!keys.length) return escapeHtml(fallback);
     var names = keys.map(function (key) { return key.charAt(0).toUpperCase() + key.slice(1); });
     return '<span class="go-sc-group-dots" role="img" aria-label="' + escapeHtml('Groupe' + (keys.length > 1 ? 's ' : ' ') + names.join(', ')) + '" title="' + escapeHtml(names.join(' · ')) + '">' +
-      keys.map(function (key) { return '<span class="go-sc-group-dot go-sc-group-dot--' + key + '" aria-hidden="true"></span>'; }).join('') + '</span>';
+      keys.map(function (key) { return '<span class="go-sc-group-dot go-sc-group-dot--' + key + '" aria-hidden="true"></span>'; }).join('') + (keys.length > 1 ? ' Groupes ' : ' Groupe ') + names.join(', ') + '</span>';
   }
 
   function buildCardHtml(card, opts) {

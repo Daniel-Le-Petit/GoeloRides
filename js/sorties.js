@@ -699,6 +699,7 @@ async function fetchSorties() {
       }
     }
     var aside = document.getElementById("so-aside");
+    if (aside) aside.hidden = !unlocked;
     if (aside && unlocked) {
       aside.classList.add("is-unlocked");
       aside.innerHTML =
