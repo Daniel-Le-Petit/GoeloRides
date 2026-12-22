@@ -169,7 +169,7 @@
 
     if (joined) {
       btn.classList.add("is-registered");
-      btn.textContent = "Me désinscrire";
+      btn.textContent = "Inscrit ✓ · Me désinscrire";
     } else {
       btn.classList.remove("is-registered");
       btn.textContent = "Je participe !";
@@ -708,7 +708,18 @@
     setText("pd-meet",         displayTime(sortie.meetTime));
     setText("pd-start",        displayTime(sortie.startTime));
     setText("pd-duration",     displayMetric(sortie.duration));
-    setText("pd-place",        displayMetric(sortie.place));
+    setText("pd-place", displayMetric(sortie.place));
+    var place=document.getElementById("pd-place");
+    var directions=window.GoeloCalendar && window.GoeloCalendar.directions(sortie);
+    if(place && directions){
+      var link=document.createElement("a");
+      link.className="ride-directions";
+      link.href=directions;
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      link.textContent=place.textContent;
+      place.replaceChildren(link);
+    }
 
     renderHeroPeople(sortie.participants || []);
   }

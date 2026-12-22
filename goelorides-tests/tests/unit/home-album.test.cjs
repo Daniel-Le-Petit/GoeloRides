@@ -30,7 +30,7 @@ test('section masquée sans photos, en cas de panne et si toutes les images sont
  const a=app([{id:'one',published:true,photos:[photo(1)]}]);await a.c.GoeloHomeAlbum.load();a.grid.children[0].children[0].events.error();assert.equal(a.grid.childElementCount,0);assert.equal(a.section.hidden,true);
 });
 test('le bloc vient après les sorties et conserve uniquement l’accès à l’album',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.indexOf('id="gr-upcoming-rides"')<html.indexOf('id="gr-home-album"'));assert(html.indexOf('id="gr-home-album"')<html.indexOf('<aside class="gr-hero-poll"'));assert(!html.includes('data-home-album-rides'));assert.match(html,/data-home-album-gallery>Voir toutes les photos/);
+ var html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.indexOf('id="gr-upcoming-rides"')<html.indexOf('id="gr-home-album"'));assert(html.indexOf('id="gr-home-album"')<html.indexOf('<aside class="gr-hero-poll"'));assert(!html.includes('data-home-album-rides'));assert.doesNotMatch(html,/data-home-album-gallery|Voir toutes les photos/);
 });
 
 test('une seule photo à la fois, avec repli sur le prochain album',async()=>{

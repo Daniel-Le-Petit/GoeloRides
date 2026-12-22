@@ -201,10 +201,13 @@
     if (viewMode === "team-rider") return parts.join("");
 
     var guestJoined = global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id);
-    if ((role === "visitor" || guestJoined) && !isSortiePassed(card)) {
-      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">' + (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id) ? 'Inscrit ✓' : 'Je participe !') + '</button>');
+    if (card.status === "cancelled" || card.statut === "annulee") return parts.join("");
+    if ((joined || guestJoined) && !isSortiePassed(card)) {
+      parts.push('<strong class="ride-confirmed">Inscrit ✓</strong>');
+    } else if (role === "visitor" && !isSortiePassed(card)) {
+      parts.push('<button type="button" class="go-sc-btn go-sc-btn--join" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place || '') + '">Je participe !</button>');
     } else if (!isSortiePassed(card) && (opts.trackSource === "home" || (role === "user" && !joined))) {
-      var label = joined ? "Inscrit ✓" : "Je participe !";
+      var label = "Je participe !";
       parts.push('<a class="go-sc-btn go-sc-btn--join" href="' + escapeAttr(parcoursHref(card.id)) + '">' + label + '</a>');
     }
 
@@ -218,7 +221,6 @@
     var user = global.GOELO_USER;
     var viewMode = opts.viewMode || "sorties";
     if (viewMode === "sorties" && (role === "admin" || role === "team_rider")) return "";
-    var joined = opts.joinedRouteIds && opts.joinedRouteIds.has(String(card.id));
     var canEdit = canEditRoute(card, role, user);
     var parts = [];
 
@@ -245,8 +247,7 @@
       );
     } else if (role === "team_rider" && canEdit) {
       parts.push('<a class="go-sc-btn go-sc-btn--ghost" href="' + escapeAttr(gestionHref(card.id, "edit")) + '">Modifier</a>');
-    } else if (role === "user" && joined) {
-      parts.push('<a class="go-sc-btn go-sc-btn--danger" href="' + escapeAttr(parcoursHref(card.id)) + '">J\'annule</a>');
+
     }
 
     return parts.join("");
@@ -287,6 +288,21 @@
     var secondaryActions = buildSecondaryActions(card, opts);
     var home = opts.trackSource === "home";
     var actions = buildTopActions(card, opts);
+    var place = escapeHtml(home && card.place === "Esplanade du Casino" ? "Esplanade du casino" : card.place || "—");
+    var tools = "";
+    if (opts.viewMode !== "team-rider") {
+      var calendar = global.GoeloCalendar;
+      var directions = calendar && calendar.directions(card);
+      if (directions) place = '<a class="ride-directions" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(directions) + '">' + place + '</a>';
+      if (!cancelled && !isSortiePassed(card)) {
+        if (calendar) tools = calendar.cardLink(card);
+        if (global.GoeloPseudoParticipation && global.GoeloPseudoParticipation.hasLocal(card.id)) {
+          tools += '<button type="button" data-guest-join="' + escapeHtml(card.id) + '" data-guest-title="' + escapeHtml(card.title) + '" data-guest-summary="' + escapeHtml(frDateFull(card.date, card.departureTime || card.meetTime)) + '" data-guest-place="' + escapeHtml(card.place) + '">Me désinscrire</button>';
+        } else if (opts.joinedRouteIds && opts.joinedRouteIds.has(String(card.id))) {
+          tools += '<a href="' + escapeHtml(parcoursHref(card.id)) + '#pd-join-btn">Me désinscrire</a>';
+        }
+      }
+    }
     var actionRow = actions ? '<div class="go-sc-card__top-actions">' + actions + '</div>' : '';
     var trace = home ? '<a class="go-sc-btn--voir home-trace" href="' + escapeAttr(parcoursHref(card.id)) + '">Voir le tracé<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg></a>' : '';
     var showGuestNote = opts.trackSource === "home" && getUserRole() === "visitor" &&
@@ -351,7 +367,7 @@
               '<div class="go-sc-card__place-block">' +
                 '<span class="go-sc-card__pin" aria-hidden="true"></span>' +
                 '<div class="go-sc-card__place-lines">' +
-                  '<p class="go-sc-card__place">' + escapeHtml(home && card.place === "Esplanade du Casino" ? "Esplanade du casino" : card.place || "—") + "</p>" +
+                  '<p class="go-sc-card__place">' + place + "</p>" +
                   (time ? '<p class="go-sc-card__meet">Rendez-vous ' + escapeHtml(time) + "</p>" : "") +
                 "</div>" +
               "</div>" +
@@ -362,6 +378,7 @@
               ? '<div class="go-sc-card__actions go-sc-card__actions--secondary">' + secondaryActions + "</div>"
               : "") +
           "</footer>" + (home ? actionRow : "") +
+          (tools ? '<div class="ride-tools">' + tools + '</div>' : "") +
         "</div>" +
       "</article>"
     );

@@ -139,6 +139,7 @@
       group:          String(row.group_label || ""),
       levelClass:     String(fc.levelClass || "level-bleu"),
       type:           typeFromRaceType(fc.raceType),
+      city:           fc.city || "",
       place:          String(fc.meetPlace || fc.meet_place || "Devant le Kasino"),
       status:         String(fc.sortieStatus || "open"),
       visibility:     String(fc.visibility  || "draft"),
@@ -396,6 +397,7 @@ async function fetchSorties() {
       groupKey:     SC ? SC.groupKeyFromLabel(s.group) : "vert",
       type:         s.type,
       place:        s.place,
+      city:         s.city,
       date:         s.date,
       departureTime: s.departureTime,
       meetTime:     s.meetTime,
@@ -490,7 +492,7 @@ async function fetchSorties() {
   }
 
   async function fetchJoinedRouteIds() {
-    if (getUserRole() !== "user") {
+    if (getUserRole() === "visitor") {
       state.joinedRouteIds = new Set();
       return;
     }
@@ -807,19 +809,22 @@ async function fetchSorties() {
       render();
     });
 
-    window.addEventListener("goelo:signup-changed", function () {
+    function refreshRegistration() {
+      if (!state.sorties.length) return;
+      fetchJoinedRouteIds().then(render);
       reloadParticipants();
-    });
+    }
+    window.addEventListener("goelo:signup-changed", refreshRegistration);
 
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
-        reloadParticipants();
+        refreshRegistration();
         enrichWeather();
       }
     });
 
-    window.addEventListener("pageshow", function () {
-      if (state.sorties.length) reloadParticipants();
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) refreshRegistration();
     });
 
     window.addEventListener("focus", function () {

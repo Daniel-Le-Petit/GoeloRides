@@ -228,6 +228,7 @@
         group: String(row.group_label || ""),
         levelClass: String(row.levelClass || "level-bleu"),
         type: typeFromRaceType(row.raceType),
+        city: row.city || "",
         place: String(row.meetPlace || row.meet_place || "Devant le Kasino"),
         status: String(row.sortieStatus || "open"),
         visibility: String(row.visibility || "public"),
@@ -243,8 +244,8 @@
         imageUrl: String(row.thumbSrc || row.coverImageUrl || row.coverImageDataUrl || ""),
         participants: [],
         embeddedPoints: Array.isArray(row.embeddedPoints) ? row.embeddedPoints : null,
-        meetLat: row.meetLat != null ? Number(row.meetLat) : null,
-        meetLon: row.meetLon != null ? Number(row.meetLon) : null,
+        meetLat: row.meetLat != null ? Number(row.meetLat) : (row.meet_lat != null ? Number(row.meet_lat) : null),
+        meetLon: row.meetLon != null ? Number(row.meetLon) : (row.meet_lon != null ? Number(row.meet_lon) : null),
         weather: null
       };
     });
@@ -259,6 +260,7 @@
       groupKey: SC ? SC.groupKeyFromLabel(s.group) : "vert",
       type: s.type,
       place: s.place,
+      city: s.city,
       date: s.date,
       departureTime: s.departureTime,
       meetTime: s.meetTime,
@@ -505,14 +507,16 @@
     window.addEventListener("goelo:auth-state", function (e) {
       onAuthUi(e.detail);
     });
-    window.addEventListener("goelo:signup-changed", function () {
+    function refreshRegistration() {
       reloadParticipants();
-    });
+      if (window.GOELO_USER) fetchJoinedRouteIds().then(renderUpcomingSorties);
+    }
+    window.addEventListener("goelo:signup-changed", refreshRegistration);
     window.addEventListener("pageshow", function (event) {
-      if (event.persisted) reloadParticipants();
+      if (event.persisted) refreshRegistration();
     });
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") reloadParticipants();
+      if (document.visibilityState === "visible") refreshRegistration();
     });
     window.addEventListener("storage", function (event) {
       if (event.key === null || String(event.key).indexOf("goelo-guest-pseudo:") === 0) reloadParticipants();

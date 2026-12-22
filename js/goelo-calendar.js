@@ -58,5 +58,26 @@
       host.hidden=false;
     } catch(_){ /* La fiche et la participation restent disponibles si l’export ne l’est pas. */ }
   }
-  global.GoeloCalendar={build:build,render:render};
+  function directions(route) {
+    var place=String(route.place||'').trim();
+    if(!place || place==='—')return '';
+    var lat=route.meetLat,lon=route.meetLon;
+    var destination=[place,route.city].filter(Boolean).join(', ');
+    if(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)){
+      destination=lat+','+lon;
+    }else if(!route.city && /^(esplanade du casino|devant le kasino)$/i.test(place)){
+      destination+=', Saint-Quay-Portrieux';
+    }
+    return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination);
+  }
+  function cardLink(card) {
+    if(!card.date || !card.date.getFullYear)return '';
+    var d=card.date;
+    var date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+    var text=build(Object.assign({},card,{date:date,startTime:card.departureTime}),global.location.origin+'/');
+    if(!text)return '';
+    var file='goelorides-'+String(card.id).replace(/[^a-z0-9_-]/gi,'_')+'.ics';
+    return '<a class="ride-agenda" download="'+file+'" href="data:text/calendar;charset=utf-8,'+encodeURIComponent(text)+'">Ajouter à mon agenda</a>';
+  }
+  global.GoeloCalendar={build:build,render:render,directions:directions,cardLink:cardLink};
 })(window);
