@@ -4556,7 +4556,7 @@
     }
     #gr-home-album .gr-home-album__heading {color:white;margin-bottom:12px}
     #gr-home-album a.gr-home-album__photo {position:relative;border-radius:12px}
-    #gr-home-album a.gr-home-album__photo img {height:clamp(190px,52vw,420px)}
+    #gr-home-album a.gr-home-album__photo img {height:auto;max-height:620px;object-fit:contain}
     #gr-home-album .gr-home-album__caption {
       position:absolute;inset:auto 0 0;padding:40px 14px 14px;
       background:linear-gradient(transparent,#030a10ed);color:white;
@@ -4669,9 +4669,13 @@
           <span>Le Sprint</span>
         </a>
       </div>
-      <section id="gr-home-album" class="gr-home-album" aria-labelledby="gr-home-album-title" hidden>
+      <section id="gr-home-album" class="gr-home-album" aria-labelledby="gr-home-album-title">
         <h2 id="gr-home-album-title" class="gr-home-album__heading">En images</h2>
-        <div id="gr-home-album-photos" class="gr-home-album__photos"></div>
+        <div id="gr-home-album-photos" class="gr-home-album__photos" data-photo-count="1">
+          <a class="gr-home-album__photo" href="dans-la-roue.html#album-e4eb799c-efe5-4134-ab09-defc36fd7a83" data-home-album-photo aria-label="Voir l’album GoëloRides #14">
+            <img src="https://iqxyiwnjwcepfgngkzsm.supabase.co/storage/v1/object/public/ride-photos/e4eb799c-efe5-4134-ab09-defc36fd7a83/d003d9fa-5de1-4677-80fc-6bff6781a59f.jpg" width="1179" height="1175" loading="lazy" decoding="async" alt="GoëloRides #14 · Groupe Blanc · 15 septembre">
+          </a>
+        </div>
       </section>
       <aside class="gr-hero-poll" aria-labelledby="gr-poll-heading" data-no-swipe-nav hidden>
         <h2 id="gr-poll-heading" class="visually-hidden">Sondages</h2>
@@ -4899,6 +4903,5 @@
 
 
 <script src="js/goelo-feature-tracking.js?v=sprint-1" defer></script>
-<script src="js/home-album.js?v=single-photo" defer></script>
 </body>
 </html>
