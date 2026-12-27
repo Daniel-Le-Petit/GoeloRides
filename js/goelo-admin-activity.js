@@ -759,7 +759,7 @@
   async function handleCleanup() {
     var confirmed = confirm(
       "Supprimer les activités de plus de 7 jours ainsi que toutes les activités de l'utilisateur Daniel ?\n\n" +
-      "Cette action est irréversible."
+      "Le journal sera effacé pour ces activités. Les mesures pseudonymisées resteront disponibles pour les statistiques de fonctionnalités sur 12 mois. Cette action est irréversible."
     );
     if (!confirmed) return;
 

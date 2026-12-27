@@ -37,10 +37,40 @@ dans la période reste hors des compteurs de la carte. Le total des parcours sui
 aussi les parcours sans bloc proposé. Une interaction après visibilité exige un horodatage
 strictement postérieur. Un résultat de participation ne crée pas de clic supplémentaire.
 
-Les agrégats sont recalculés à la demande sur les traces conservées, avec l’index existant
-sur created_at. Aucune copie permanente ne survit à un effacement. Le nettoyage manuel
-activity_admin_cleanup peut donc réduire la couverture à sept jours ou moins. Il n’est
-pas lancé par cette page. Pour le test isolé, installer @electric-sql/pglite dans un
+### Conservation lors du nettoyage manuel
+
+La fonction activity_admin_cleanup conserve ses critères de nettoyage du journal.
+Dans la même transaction, elle transfère les seules mesures utiles de chaque ligne
+retirée vers activity_private.feature_archive. Un échec annule toute l’opération.
+Ne jamais lancer le nettoyage pour initialiser le suivi. Les lignes encore présentes
+sont déjà lues avec l’index created_at. Aucune copie initiale ni tâche publique
+supplémentaire n’est nécessaire.
+
+Le serveur regroupe les mesures identiques par tranche de 15 minutes en gardant
+leurs deux horodatages extrêmes. Une tranche est plus courte que le délai de
+séparation de 30 minutes et ne traverse pas minuit à Paris. Les extrémités suffisent
+pour reconstruire les coupures, la première visibilité et les interactions avant
+une confirmation ou après une visibilité. La RPC réunit ces bornes et les traces
+actuelles avant de reconstruire les parcours, filtrer et agréger par jour.
+Ces mesures ne permettent pas de reproduire un journal exhaustif ni les futurs tunnels.
+
+Aucun texte libre, nom, URL, adresse réseau ou agent utilisateur n’est archivé.
+Les identifiants de navigateur, compte et sortie sont hachés pour les rapprochements.
+Ces données restent pseudonymisées et relèvent des obligations de protection des données.
+La table privée n’est accessible ni aux visiteurs ni aux clients authentifiés.
+En cas de demande d’effacement, inclure l’archive dans le traitement, notamment les
+clés account et sid calculées par feature_point. Une suppression directe du journal
+ne crée pas d’archive et ne retire pas les mesures déjà transférées.
+
+La lecture exclut immédiatement les mesures hors des 12 mois civils glissants.
+Leur suppression physique a lieu au prochain nettoyage manuel. Sans nettoyage,
+elles peuvent donc subsister plus longtemps. Aucun ordonnanceur n’est installé
+par la migration. Pour une purge quotidienne indépendante, planifier uniquement la
+suppression des lignes expirées de feature_archive, jamais le nettoyage du journal.
+
+### Vérification locale
+
+Pour le test isolé, installer @electric-sql/pglite dans un
 dossier temporaire puis exécuter depuis la racine du dépôt
 `NODE_PATH=/tmp/grtest/node_modules node goelorides-tests/tests/sql/feature-daily.cjs`
 si le préfixe npm choisi est /tmp/grtest.
