@@ -1,9 +1,10 @@
 /** Parcours mobile isolé : aucune requête ni modification en production. */
-const {chromium}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium,webkit,devices}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../../..');
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
- const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const iphone=process.env.ADMIN_WEBKIT==='1';
+ const browser=iphone ? await webkit.launch({executablePath:process.env.WEBKIT_PATH}) : await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ const page=await browser.newPage(iphone ? devices['iPhone 13'] : {viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());if(u.hostname!=='admin.test')return route.fulfill({body:'',contentType:'text/javascript'});
   if(u.pathname==='/js/auth.js')return route.fulfill({contentType:'text/javascript',body:`
@@ -13,6 +14,7 @@ const root=path.resolve(__dirname,'../../..');
    window.goeloGetSb=()=>({rpc:async(name,args)=>{adminCalls.push(name);
     if(name==='admin_participation_notifications_list')return {data:{ok:true,items:[],unread_count:0,device_enabled:false,service:{configured:false}}};
     if(name==='admin_home_alerts_list')return {data:[{route_id:'r1',title:'Boucle des falaises',date:'2099-04-13',departure:'09:00',group:'Groupe vert',visible:false}]};
+    if(name==='admin_feature_daily')return {data:{start:'2026-11-28',end:'2026-12-27',days:2,first:'2026-12-01',last:'2026-12-02',visits:32,browsers:23,daily:[{feature:'cafe',eligible:32,seen:20,used:8,after_seen:6,unseen:12,without_use:12,errors:0,followed:0}]}};
     if(name==='admin_activity_accounts')return {data:[{name:'Camille',login:new Date(Date.now()-3600000).toISOString(),events:['22222222-2222-4222-8222-222222222222']}]};
     if(name==='activity_admin_dashboard')return {data:{stats:{rides_active:1},events:[]}};
     if(name==='admin_activity_network_links')return {data:(args.p_event_ids||[]).map(event_id=>({event_id,network_key:'a'.repeat(64),period:new Date().toISOString().slice(0,7)}))};
@@ -83,7 +85,25 @@ const root=path.resolve(__dirname,'../../..');
  await page.getByRole('button',{name:'Fermer le détail'}).click();assert(await page.locator('#act-session-detail').isHidden());assert.equal(await page.locator('#act-demo-album').getAttribute('aria-expanded'),'false');
 
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.metric').first().waitFor();
- await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Fonctionnalités/}).click();await page.getByRole('heading',{name:'Ce qui est vu et utilisé'}).waitFor();await overflow();
+ assert(await page.locator('#pulse-features').isVisible());
+ assert.equal(await page.locator('.pulse-more').evaluate(el=>el.open),false);
+ assert.equal(await page.locator('.pulse-section .pulse-summary-link').getAttribute('href'),'http://admin.test/admin-activite-fonctionnalites.html');
+ await page.locator('#pulse-features').click();
+ await page.getByRole('heading',{name:'Synthèse'}).waitFor();
+ const cards=page.locator('.feature-summary dl > div');
+ assert.equal(await cards.count(),8);
+ assert.deepEqual(await cards.locator('dt').allTextContents(),['Parcours analysés','Fonctionnalités suivies','Visibilité globale','Interaction globale','La plus utilisée','La moins découverte','À surveiller','Évolution des parcours']);
+ for(const width of [320,390,430,1100]){
+  await page.setViewportSize({width,height:844});await overflow();
+  assert(await cards.evaluateAll(items=>items.every(el=>el.clientHeight>0 && el.scrollWidth<=el.clientWidth+1)));
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:'/tmp/admin-features-mobile.png',fullPage:true});
+ assert.deepEqual(await page.evaluate(()=>window.adminCalls),['admin_feature_daily']);
+ await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+ await page.waitForFunction(()=>window.adminCalls.length===2);
+ await page.locator('.ft-toggle button').first().click();
+ assert(await page.locator('.ft-detail').first().isVisible());
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Retours réseau/}).click();await page.getByRole('heading',{name:'Visites répétées depuis un même réseau'}).waitFor();
  await page.locator('[data-act-network]').click();await page.waitForURL('**/admin-activite-parcours.html?*');await page.locator('[data-act-clear-network]').waitFor();assert.equal(new URL(page.url()).searchParams.get('network'),'a'.repeat(64));
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Activité des utilisateurs/}).click();await page.locator('#act-member-category').waitFor();await overflow();

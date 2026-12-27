@@ -105,3 +105,21 @@
 .ft-help li { margin-bottom:10px; }
 .ft-help li .ft-badge { margin-left:6px; }
 .ft-grid .ft-status>span.ft-badge { display:inline; color:var(--text); font-size:12px; }
+
+@media (max-width: 600px) {
+  [data-activity-view="features"] .activity-page-filters { gap:8px; padding:8px 0; margin-bottom:0; }
+  [data-activity-view="features"] .act-period-filter select { font-size:16px; max-width:100%; }
+  .feature-summary dl { gap:8px; }
+  .feature-summary dl > div { min-width:0; padding:11px; }
+  .feature-summary dd:first-of-type { font-size:15px; }
+  .feature-summary dt { font-weight:600; color:var(--text); }
+}
+[data-activity-view="features"] .admin-activity-details {
+  --muted:#b5bfc7;
+  background:transparent;
+  border:0;
+}
+[data-activity-view="features"] .btn-refresh {
+  color:var(--text); min-height:44px; text-align:center;
+}
+[data-activity-view="features"] .feature-summary dl > div:nth-child(-n+4) { border-top-color:#c8f135; }

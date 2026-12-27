@@ -76,9 +76,14 @@
     b.append(el('b',value),caption);
     return b;
   }
+  function featureLink() {
+    const link = el('a','Voir la synthèse ›','pulse-summary-link');
+    link.href = $('features').href;
+    return link;
+  }
   function panel(title, fn) {
     const section = el('section',null,'pulse-section'), head = el('header');
-    head.append(el('h2',title),button('Tout voir ›',fn,'more'));
+    head.append(el('h2',title),fn ? button('Tout voir ›',fn,'more') : featureLink());
     section.append(head);
     return section;
   }
@@ -154,7 +159,7 @@
         f.eligible ? f.used+' / '+f.eligible : '—',()=>featureDetail(f),f.eligible?f.used/f.eligible:null);
     }
     function featureList(list,title) {
-      popup(title,hint('Visites avec interaction sur les visites mesurées pour chaque fonctionnalité. Un clic ne garantit pas la réussite.'),
+      popup(title,featureLink(),hint('Visites avec interaction sur les visites mesurées pour chaque fonctionnalité. Un clic ne garantit pas la réussite.'),
         ...(list.length ? list.map(featureRow) : [hint('Aucun résultat sur la période.')]));
     }
     const metrics = el('div',null,'pulse-metrics');
@@ -168,14 +173,15 @@
     people.slice(0,6).forEach(p=>activity.append(accountRow(p,true)));
     if (!people.length) activity.append(hint(accounts?'Aucun compte actif sur la période. Voir les visites non identifiées.':'Comptes indisponibles.'));
     activity.append(button('Voir les visites ›',visitList,'more'));
-    const tools = panel('Fonctionnalités',()=>featureList(features,'Toutes les fonctionnalités'));
-    tools.append(hint('Visites avec interaction / visites mesurées'));
+    const tools = panel('Aperçu des usages');
+    tools.append(hint('Visites avec interaction / visites mesurées · Activités administrateur incluses'));
     used.slice(0,4).forEach(f=>tools.append(featureRow(f)));
     if (!used.length) tools.append(hint('Aucune utilisation mesurée.'));
     if (gaps.length) {
       tools.append(el('h3','Vues sans interaction'));
       gaps.slice(0,2).forEach(f=>tools.append(featureRow(f)));
     }
+    tools.append(button('Détail des visites par fonctionnalité ›',()=>featureList(features,'Toutes les fonctionnalités'),'more'));
     panels.append(activity,tools);
     content.replaceChildren(metrics,panels);
     $('status').textContent='Mis à jour le '+date(now)+' · Robots détectés exclus'+(partial?' · Historique partiel, 5 000 événements maximum':'')+(accounts?'':' · Connexions indisponibles');

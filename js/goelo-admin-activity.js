@@ -1116,6 +1116,10 @@
       var panel = _$('act-analytics-panel'); if (panel) panel.textContent = 'Accès administrateur requis.';
       var detail = _$('act-session-detail'); if (detail) { detail.hidden = true; detail.innerHTML = ''; }
     });
+    // Safari can restore a frozen page without firing DOMContentLoaded.
+    if (_dedicatedView === 'features') window.addEventListener('pageshow', function (event) {
+      if (event.persisted && canExportActivity()) loadActivity();
+    });
     if (_dedicatedView !== "tools") { loadActivity(); if (_dedicatedView !== "features") startTicker(); }
   }
 

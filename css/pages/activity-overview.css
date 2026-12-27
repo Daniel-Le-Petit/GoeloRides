@@ -46,3 +46,18 @@
  #pulse-period{flex:1}
  .pulse-section{padding:12px}
 }
+
+/* Destination accessible même si le chargement de l’aperçu échoue. */
+#pulse-features {
+  flex-direction:row; align-items:center; justify-content:space-between;
+  min-height:0; margin:16px 0; padding:14px 16px;
+  background:#1b2118; border-color:#526438;
+}
+#pulse-features strong { display:block; font-size:17px; color:var(--lime); }
+#pulse-features small { display:block; margin-top:3px; }
+#pulse-features [aria-hidden] { font-size:24px; color:var(--lime); }
+#pulse .pulse-summary-link {
+  display:inline-flex; align-items:center; min-height:44px;
+  font-size:13px; font-weight:600; color:var(--lime); text-decoration:none;
+}
+#pulse a:focus-visible { outline:2px solid var(--lime); outline-offset:3px; }

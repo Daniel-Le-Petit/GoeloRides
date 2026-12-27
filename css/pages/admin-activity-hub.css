@@ -19,3 +19,15 @@
 .act-demo-access{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 18px}
 .act-demo-access .act-observation-note{margin:0}
 .act-demo-notice{margin:12px 0;padding:12px 14px;border-left:3px solid #C8F135;border-radius:0 8px 8px 0;background:#25291b;color:#F0F0F0;font-size:.85rem;line-height:1.6}
+
+/* WebKit peut imposer un fond clair aux sélecteurs natifs en thème sombre. */
+#pulse #pulse-period, [data-activity-view="features"] :is(#act-period,.ft-sort select) {
+  -webkit-appearance:none; appearance:none; color-scheme:dark;
+  color:#f6f7fa; background-color:#191c1f;
+  background-image:linear-gradient(45deg,transparent 50%,#c8f135 50%),linear-gradient(135deg,#c8f135 50%,transparent 50%);
+  background-position:right 16px center,right 10px center;
+  background-repeat:no-repeat; background-size:6px 6px;
+  padding:8px 32px 8px 10px; min-height:44px; font-size:16px;
+}
+#pulse .pulse-controls { flex-wrap:wrap; }
+#pulse #pulse-period { min-width:0; max-width:100%; }
