@@ -18,6 +18,7 @@ async function run() {
     set timezone='Europe/Paris';
   `);
   await db.exec(fs.readFileSync('supabase/migrations/20261223120000_feature_daily.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261224120000_feature_summary.sql','utf8'));
   await db.exec('set role anon');
   await assert.rejects(report(),{code:'42501'});
   await db.exec('set role authenticated');
@@ -47,6 +48,10 @@ async function run() {
     set role authenticated;
   `);
   const data = await report();
+  assert.equal(data.previous.visits,0);
+  assert.equal(data.offered_visits,5102);
+  assert.equal(data.seen_visits,2);
+  assert.equal((await report(365)).previous,null);
   assert.equal(data.visits,5102);
   assert.equal(data.browsers,5101);
   assert.equal(data.daily.find(r=>r.feature==='polls').eligible,5100);
@@ -69,6 +74,8 @@ async function run() {
   const filters = [[365],[365,false],[365,true,false],[365,false,false],[7],[30]];
   const snapshot = () => Promise.all(filters.map(args=>report(...args)));
   const before = await snapshot();
+  assert.equal(before[4].previous.visits,1);
+  assert.equal(before[4].previous.daily[0].after_seen,1);
   const cleanup = async()=> (await db.query('select public.activity_admin_cleanup() as data')).rows[0].data;
   // An archive failure must also roll back removal of journal entries.
   await db.exec(`reset role;

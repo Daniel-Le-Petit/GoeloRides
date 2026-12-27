@@ -74,3 +74,17 @@ Pour le test isolé, installer @electric-sql/pglite dans un
 dossier temporaire puis exécuter depuis la racine du dépôt
 `NODE_PATH=/tmp/grtest/node_modules node goelorides-tests/tests/sql/feature-daily.cjs`
 si le préfixe npm choisi est /tmp/grtest.
+
+### Synthèse des fonctionnalités
+
+Appliquer ensuite `20261224120000_feature_summary.sql`. La RPC conserve ses paramètres.
+Elle calcule séparément la fenêtre précédente avec les mêmes filtres, jusqu’à la même
+heure de Paris. Si la borne coupe une tranche archivée compressée, le comparatif
+est indisponible. La vue annuelle reste sans comparaison faute de deuxième année.
+
+La visibilité globale divise la somme des parcours visibles par fonctionnalité par
+celle des parcours disponibles. L’interaction rapporte les utilisations après visibilité
+aux visibilités. Les écarts relatifs exigent une base positive, une trace chaque jour
+et au moins 30 parcours distincts pertinents dans chaque fenêtre. Ce seuil ne garantit
+pas une couverture complète. La surveillance porte sur la visibilité sous 30 % à partir
+de 30 parcours éligibles, sans conclusion sur l’utilité du contenu.

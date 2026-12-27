@@ -8,7 +8,7 @@ function setup(rows, options={}) {
  for(const file of ['goelo-journey-insights','goelo-activity','goelo-network-insights'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),c);
  c.GoeloActivity.fetchAnalyticsEvents=async()=>({stats:{},events:c.GoeloActivity.formatEvents(rows)});
  c.GoeloJourneyInsights.collect=options.denied?async()=>{throw Error('denied')}:async()=>({rows,partial:!!options.partial});
- const source=fs.readFileSync(path.join(root,'js/goelo-admin-activity.js'),'utf8').replace('window.GoeloAdminActivity = { init: init, refresh: loadActivity };','window.GoeloAdminActivity = { init: init, refresh: loadActivity, tab: setActiveTab, bind: bindControls };');vm.runInContext(source,c);
+ const source=fs.readFileSync(path.join(root,'js/goelo-admin-activity.js'),'utf8').replace('window.GoeloAdminActivity = { init: init, refresh: loadActivity };','window.GoeloAdminActivity = { init: init, refresh: loadActivity, tab: setActiveTab, bind: bindControls, cards: featureCards, rows: featureRows };');vm.runInContext(source,c);
  return {c,el,documentHandlers};
 }
 function event(sid,name,extra={}) {return {id:Math.random().toString(),event_type:'RIDE_INFO_OPENED',visitor_session_id:sid,actor_pseudo:name,created_at:new Date().toISOString(),metadata:{analytics_version:1,analytics_action:'page',page:'home',...extra}};}
@@ -107,4 +107,25 @@ test('fonctionnalités : aucune substitution par le journal, même après une r�
  await new Promise(setImmediate);
  assert.match(a.el('act-analytics-panel').textContent,/Statistiques indisponibles/);
  assert.doesNotMatch(a.el('act-analytics-panel').innerHTML,/Ce qui est vu/);
+});
+
+test('synthèse pondérée, tendances et seuils',()=>{
+ const api=setup([]).c.GoeloAdminActivity;
+ const row=(feature,eligible,seen,after_seen)=>({feature,eligible,seen,after_seen,used:after_seen});
+ const previous={start:'2026-03-01',end:'2026-03-30',days:30,visits:80,offered_visits:80,seen_visits:40,daily:[row('polls',80,40,20)]};
+ const data={...previous,previous,visits:100,daily:[row('polls',80,60,15),row('cafe',20,0,0)]};
+ const render=()=>api.cards(data,api.rows(data));
+ assert.match(render(),/60\s*%/);
+ assert.match(render(),/↑ \+20\s*%/);
+ assert.match(render(),/↓ -50\s*%/);
+ assert.match(render(),/À surveiller<\/dt><dd>0/);
+ data.daily[1].eligible=30;
+ assert.match(render(),/À surveiller<\/dt><dd>1/);
+ previous.days=29;
+ assert.doesNotMatch(render(),/↑|↓/);
+ data.daily=[];
+ assert.match(render(),/Visibilité globale<\/dt><dd>—/);
+ data.daily=[row('polls',30,0,0)];
+ assert.match(render(),/Visibilité globale<\/dt><dd>0\s*%/);
+ assert.match(render(),/Interaction globale<\/dt><dd>—/);
 });

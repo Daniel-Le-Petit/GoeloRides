@@ -176,6 +176,86 @@
     }catch(_){_networkCoverage='Mesure réseau indisponible : la collecte serveur n’est pas encore accessible. Les autres analyses restent disponibles.';}
   }
 
+  function featureRows(data) {
+    var rows = window.GoeloJourneyInsights.features.map(function (feature) {
+      return Object.assign({}, feature, { eligible:0, seen:0, used:0, unseen:0,
+        without_use:0, after_seen:0, errors:0, followed:0 });
+    });
+    var byKey = new Map(rows.map(function (row) { return [row.key,row]; }));
+    data.daily.forEach(function (day) {
+      var row = byKey.get(day.feature);
+      if (!row) return;
+      ['eligible','seen','used','unseen','without_use','after_seen','errors','followed'].forEach(function (key) {
+        row[key] += day[key];
+      });
+    });
+    return rows;
+  }
+
+  function featureCards(data, rows) {
+    var previous = data.previous;
+    var active = rows.filter(function (r) { return r.eligible > 0; });
+    function totals(list) {
+      function sum(key) { return list.reduce(function (n,r) { return n + r[key]; },0); }
+      var offered = sum('eligible'), seen = sum('seen'), used = sum('after_seen');
+      return { offered: offered, seen: seen, used: used,
+        visibility: offered ? seen / offered : null, interaction: seen ? used / seen : null };
+    }
+    var now = totals(active), old = previous && totals(featureRows(previous));
+    var comparable = previous && data.days === _days && previous.days === _days &&
+      data.visits >= 30 && previous.visits >= 30;
+    function percent(value) {
+      return value == null ? '—' : value.toLocaleString('fr-FR',{style:'percent',maximumFractionDigits:1});
+    }
+    function trend(value, base, sample) {
+      if (!comparable || !sample || value == null || !(base > 0)) return '';
+      var delta = (value - base) / base;
+      if (Math.abs(delta) < 0.0005) return '<span>Stable</span>';
+      return '<span class="fs-' + (delta > 0 ? 'up">↑ +' : 'down">↓ ') + percent(delta) + '</span>';
+    }
+    function card(title,value,note,change) {
+      return '<div><dt>' + esc(title) + '</dt><dd>' + esc(String(value)) + '</dd><dd>' +
+        (change || '') + esc(note) + '</dd></div>';
+    }
+    function rank(list,score,detail) {
+      if (!list.length) return ['—','Données insuffisantes'];
+      var best = Math.max.apply(null,list.map(score));
+      var tied = list.filter(function (r) { return score(r) === best; });
+      return [tied[0].label + (tied.length > 1 ? ' (+' + (tied.length-1) + ')' : ''),
+        detail(tied[0]) + (tied.length > 1 ? ' · ex æquo' : '')];
+    }
+    var top = rank(active.filter(function (r) { return r.used; }),
+      function (r) { return r.used; }, function (r) { return r.used + ' parcours avec interaction'; });
+    var enough = active.filter(function (r) { return r.eligible >= 30; });
+    var low = rank(enough,function (r) { return -r.seen/r.eligible; },
+      function (r) { return percent(r.seen/r.eligible) + ' · ' + r.seen + '/' + r.eligible; });
+    var alerts = enough.filter(function (r) { return r.seen/r.eligible < 0.3; });
+    var dates = previous ? previous.start.split('-').reverse().join('/') + ' au ' +
+      previous.end.split('-').reverse().join('/') : '';
+    return '<section class="feature-summary"><h3>Synthèse</h3><dl>' +
+      card('Parcours analysés',data.days ? data.visits : '—',data.days + ' jour(s) avec mesures',
+        trend(data.visits,previous && previous.visits,true)) +
+      card('Fonctionnalités suivies',rows.length,active.length + ' avec disponibilité mesurée') +
+      card('Visibilité globale',percent(now.visibility),now.offered ? now.seen + ' sur ' + now.offered + ' disponibles' : 'Aucune disponibilité',
+        trend(now.visibility,old && old.visibility,previous && data.offered_visits >= 30 && previous.offered_visits >= 30)) +
+      card('Interaction globale',percent(now.interaction),now.seen ? now.used + ' sur ' + now.seen + ' visibles' : 'Aucune visibilité mesurée',
+        trend(now.interaction,old && old.interaction,previous && data.seen_visits >= 30 && previous.seen_visits >= 30)) +
+      card('La plus utilisée',top[0],top[1]) + card('La moins découverte',low[0],low[1]) +
+      card('À surveiller',enough.length ? alerts.length : '—',alerts.length ? alerts.map(function (r) {
+        return r.label + ' (' + r.seen + '/' + r.eligible + ')';
+      }).join(' · ') : enough.length ? 'Sur ' + enough.length + ' évaluées' : 'Moins de 30 parcours par fonctionnalité') +
+      card('Évolution des parcours',comparable ? previous.visits + ' → ' + data.visits : 'Indisponible',
+        previous ? (comparable ? 'Du ' + dates : 'Couverture ou effectif insuffisant · du ' + dates) :
+        (_days === 365 ? 'Deux années de suivi nécessaires' : 'Période précédente indisponible'),
+        trend(data.visits,previous && previous.visits,true)) +
+      '</dl><details><summary>Comprendre la synthèse</summary><p>Chaque fonctionnalité compte une fois par parcours. ' +
+      'La visibilité rapporte les blocs vus aux blocs proposés. Le taux d’interaction compte les utilisations après visibilité. ' +
+      'Le classement des utilisations inclut aussi les clics sans visibilité préalable. ' +
+      'Découverte et surveillance exigent 30 parcours par fonctionnalité. Une visibilité sous 30 % invite à vérifier le placement. ' +
+      'Les flèches indiquent une variation relative à heure égale, avec au moins 30 parcours pertinents par période, ' +
+      'des traces chaque jour et une base positive. Une journée avec traces peut rester partielle.</p></details></section>';
+  }
+
   var featureRequest = 0;
   async function loadFeatures(sb) {
     var request = ++featureRequest;
@@ -189,18 +269,7 @@
       if (request !== featureRequest || !canExportActivity()) return;
       var data = result.data;
       if (result.error || !data || !Array.isArray(data.daily)) throw new Error();
-      var rows = window.GoeloJourneyInsights.features.map(function (feature) {
-        return Object.assign({}, feature, { eligible:0, seen:0, used:0, unseen:0,
-          without_use:0, after_seen:0, errors:0, followed:0 });
-      });
-      var byKey = new Map(rows.map(function (row) { return [row.key,row]; }));
-      data.daily.forEach(function (day) {
-        var row = byKey.get(day.feature);
-        if (!row) return;
-        ['eligible','seen','used','unseen','without_use','after_seen','errors','followed'].forEach(function (key) {
-          row[key] += day[key];
-        });
-      });
+      var rows = featureRows(data);
       function date(value, time) {
         return new Date(value).toLocaleString('fr-FR', {
           timeZone:'Europe/Paris', dateStyle:'short', timeStyle:time ? 'short' : undefined
@@ -212,7 +281,7 @@
           'Aucune mesure exploitable après filtrage. La fréquentation est inconnue.');
       if (count && data.days) count.textContent = data.visits + ' parcours suivis · ' +
         data.browsers + ' identifiants de navigateur distincts (plusieurs possibles par personne)';
-      renderFeatures({features:rows});
+      renderFeatures({features:rows, cards:featureCards(data,rows)});
     } catch (error) {
       if (request === featureRequest && canExportActivity() && panel)
         panel.textContent = 'Statistiques indisponibles. Vérifiez la migration admin_feature_daily ou réessayez sur une période plus courte.';
@@ -222,7 +291,7 @@
   function renderFeatures(summary) {
     var panel = _$('act-analytics-panel');
     if (!panel) return;
-    panel.innerHTML = '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' + coverageHtml() +
+    panel.innerHTML = summary.cards + '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' + coverageHtml() +
       '<p class="act-observation-note">Disponible = bloc présent et affichable sur la page, même hors écran. Visible = au moins la moitié du bloc (ou de l’écran pour un grand bloc), pendant une seconde, onglet actif. Les chiffres comptent des parcours, une seule fois par fonctionnalité. Un clic seul ne confirme pas une opération réussie.</p>' +
       '<p class="act-observation-note"><strong>Nouveaux suivis :</strong> accès au Sprint du Goëlo et départs de course, accès au Café, au profil, à Mes sorties, à la création et aux onglets du Café. Les mesures commencent à leur mise en ligne ; aucun contenu des messages ni des formulaires n’est collecté par ce suivi.</p>' +
       '<div class="act-feature-list">' + summary.features.map(function (row) {
