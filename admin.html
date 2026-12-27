@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="css/immersion.css?v=1">
+  <link rel="stylesheet" href="css/pages/admin-stats.css">
 </head>
 <body class="admin-dashboard">
 
@@ -50,32 +51,48 @@
       <h1 class="page-title">Administration <span>GoëloRides</span></h1>
       <p class="page-sub">Tes outils pour les sorties, le groupe et le site.</p>
     </div>
-    <div class="admin-hub-group" role="group" aria-labelledby="admin-group-sorties">
-      <header class="admin-hub-group__head"><h2 id="admin-group-sorties">Sorties</h2><p>Préparer les parcours et suivre les participants.</p></header>
-      <nav class="admin-quicklinks" aria-label="Sorties">
-        <a href="team-rider.html?from=admin"><strong>Mes sorties</strong><span>Consulter les sorties et en créer une nouvelle</span></a>
-        <a href="allrides.html?from=admin"><strong>Itinéraires</strong><span>Retrouver les parcours réutilisables</span></a>
-        <a href="admin-participations.html"><strong>🔔 Alertes de participation</strong><span>Activer les notifications et voir les inscriptions / désinscriptions</span></a>
-      </nav>
+    <div class="ride-grid" aria-label="Tableau de bord" role="group">
+      <button aria-haspopup="dialog" aria-controls="sheet-next" class="ride-stat" id="stat-next">
+        <span>Prochaine sortie</span><strong>…</strong><small>Départ</small>
+      </button>
+      <button aria-haspopup="dialog" aria-controls="sheet-alerts" class="ride-stat" id="stat-alerts">
+        <span>Alertes</span><strong>…</strong><small>Non lues</small>
+      </button>
+      <button aria-haspopup="dialog" aria-controls="sheet-requests" class="ride-stat" id="stat-requests">
+        <span>Demandes Ride Leader</span><strong>…</strong><small>En attente</small>
+      </button>
+      <a href="team-rider.html?from=admin" class="ride-stat" id="stat-rides">
+        <span>Sorties</span><strong>…</strong><small>À venir</small>
+      </a>
+      <a href="admin-cyclistes.html?from=admin" class="ride-stat" id="stat-members">
+        <span>Cyclistes</span><strong>…</strong><small>Comptes inscrits</small>
+      </a>
+      <a href="admin-activite.html" class="ride-stat" id="stat-events">
+        <span>Activité du site</span><strong>…</strong><small>Événements sur 24 h</small>
+      </a>
     </div>
-    <div class="admin-hub-group" role="group" aria-labelledby="admin-group-communaute">
-      <header class="admin-hub-group__head"><h2 id="admin-group-communaute">Communauté</h2><p>Gérer les cyclistes et faire vivre le groupe.</p></header>
-      <nav class="admin-quicklinks" aria-label="Communauté">
-        <a href="admin-cyclistes.html?from=admin"><strong>Cyclistes</strong><span>Consulter les membres inscrits</span></a>
-        <a href="admin-approbations.html?from=admin"><strong>Approbations Ride Leaders</strong><span>Examiner et valider les demandes</span></a>
-        <a href="admin-photos.html"><strong>Album du groupe</strong><span>Ajouter les photos et les souvenirs des sorties</span></a>
-        <a href="admin-sondages.html"><strong>Sondages</strong><span>Consulter les réponses du groupe</span></a>
-      </nav>
-    </div>
-    <div class="admin-hub-group" role="group" aria-labelledby="admin-group-site">
-      <header class="admin-hub-group__head"><h2 id="admin-group-site">Site et communication</h2><p>Comprendre les visites et partager les bonnes informations.</p></header>
-      <nav class="admin-quicklinks" aria-label="Site et communication">
-        <a href="admin-activite.html"><strong>Activité du site</strong><span>Comprendre les visites, les parcours et les participations</span></a>
-        <a href="admin-alertes-accueil.html"><strong>Alertes de l’accueil</strong><span>Afficher ou retirer les messages importants sur l’accueil</span></a>
-        <a href="community-manager.html?from=admin"><strong>Communication</strong><span>Préparer et organiser les publications</span></a>
-      </nav>
-    </div>
-
+    <nav class="ride-tools" aria-label="Outils">
+      <a href="allrides.html?from=admin"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h10a4 4 0 0 1 0 8H8a4 4 0 0 0 0 8h10M4 2v4M20 18v4"/></svg>Itinéraires</a>
+      <a href="admin-photos.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M3 16l6-6 5 5 3-3 4 4 M15 8h1"/></svg>Album</a>
+      <a href="admin-sondages.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V9m8 11V3m8 17v-6"/></svg>Sondages</a>
+      <a href="admin-alertes-accueil.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17h18l-2-4V9a7 7 0 0 0-14 0v4z M10 21h4"/></svg>Alertes de l’accueil</a>
+      <a href="community-manager.html?from=admin"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h6l11-5v16L9 15H3z M7 15l2 6"/></svg>Communication</a>
+    </nav>
+    <dialog id="sheet-next" class="ride-sheet" aria-labelledby="title-next">
+      <form method="dialog"><h2 id="title-next">Prochaine sortie</h2><button autofocus>Fermer ×</button></form>
+      <ul></ul>
+      <a href="team-rider.html?from=admin">Mes sorties →</a>
+    </dialog>
+    <dialog id="sheet-alerts" class="ride-sheet" aria-labelledby="title-alerts">
+      <form method="dialog"><h2 id="title-alerts">Alertes</h2><button autofocus>Fermer ×</button></form>
+      <ul></ul>
+      <a href="admin-participations.html">Alertes de participation →</a>
+    </dialog>
+    <dialog id="sheet-requests" class="ride-sheet" aria-labelledby="title-requests">
+      <form method="dialog"><h2 id="title-requests">Demandes Ride Leader</h2><button autofocus>Fermer ×</button></form>
+      <ul></ul>
+      <a href="admin-approbations.html?from=admin">Examiner les demandes →</a>
+    </dialog>
   </div><!-- /.page -->
 </div><!-- /#gtr-admin-panel -->
 
@@ -95,6 +112,7 @@
 <script src="js/auth.js"></script>
 <script src="js/goelo-profile.js"></script>
 
-<script src="js/admin-page.js?v=20261103" defer></script>
+<script src="js/admin-stats.js" defer></script>
+<script src="js/admin-page.js?v=stats1" defer></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
  function state(){return global.GoeloAuthState?global.GoeloAuthState.getState():{pending:global.GOELO_AUTH_PENDING,role:global.GOELO_ROLE,user:global.GOELO_USER,pseudo:global.GOELO_DISPLAY_NAME};}
  function apply(){
   var s=state(),allowed=!s.pending&&s.role==='admin'&&s.user&&s.user.id;
+  if(global.GoeloAdminStats)global.GoeloAdminStats(allowed||null);
   var gate=document.getElementById('gtr-admin-gate'),panel=document.getElementById('gtr-admin-panel');
   if(gate)gate.style.display=allowed?'none':'flex';if(panel)panel.style.display=allowed?'block':'none';
   document.querySelectorAll('[data-admin-only]').forEach(function(el){el.hidden=!allowed;});

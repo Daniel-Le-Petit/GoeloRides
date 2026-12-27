@@ -236,19 +236,19 @@
     var dates = previous ? previous.start.split('-').reverse().join('/') + ' au ' +
       previous.end.split('-').reverse().join('/') : '';
     return '<section class="feature-summary"><h3>Synthèse</h3><dl>' +
-      card('Parcours analysés',data.days ? data.visits : '—',data.days + ' jour(s) avec mesures',
+      card('Visites analysées',data.days ? data.visits : '—',data.days + (data.days === 1 ? ' jour mesuré' : ' jours mesurés'),
         trend(data.visits,previous && previous.visits,true)) +
-      card('Fonctionnalités suivies',rows.length,active.length + ' avec disponibilité mesurée') +
-      card('Visibilité globale',percent(now.visibility),now.offered ? now.seen + ' sur ' + now.offered + ' disponibles' : 'Aucune disponibilité',
+      card('Fonctionnalités suivies',rows.length,data.days ? 'Avec des mesures : ' + active.length : 'Aucune mesure') +
+      card('Part vue',percent(now.visibility),now.offered ? now.seen + ' sur ' + now.offered + ' disponibles' : 'Aucune disponibilité',
         trend(now.visibility,old && old.visibility,previous && data.offered_visits >= 30 && previous.offered_visits >= 30)) +
-      card('Interaction globale',percent(now.interaction),now.seen ? now.used + ' sur ' + now.seen + ' visibles' : 'Aucune visibilité mesurée',
+      card('Part utilisée après affichage',percent(now.interaction),now.seen ? now.used + ' sur ' + now.seen + ' visibles' : 'Aucune visibilité mesurée',
         trend(now.interaction,old && old.interaction,previous && data.seen_visits >= 30 && previous.seen_visits >= 30)) +
       card('La plus utilisée',top[0],top[1]) + card('La moins découverte',low[0],low[1]) +
       card('À surveiller',evaluated.length ? alerts.length : '—',alerts.length ? alerts.map(function (item) {
         return item.row.label + ' · ' + item.diagnostic.label + ' (' + item.diagnostic.n + ' parcours)';
-      }).join(' · ') : evaluated.length ? 'Sur ' + evaluated.length + ' évaluées' : 'Échantillons insuffisants') +
-      card('Évolution des parcours',comparable ? previous.visits + ' → ' + data.visits : 'Indisponible',
-        previous ? (comparable ? 'Du ' + dates : 'Couverture ou effectif insuffisant · du ' + dates) :
+      }).join(' · ') : evaluated.length ? 'Sur ' + evaluated.length + ' évaluées' : 'Trop peu de visites') +
+      card('Évolution des visites',comparable ? previous.visits + ' → ' + data.visits : 'Indisponible',
+        previous ? (comparable ? 'Du ' + dates : 'Pas assez de données · du ' + dates) :
         (_days === 365 ? 'Deux années de suivi nécessaires' : 'Période précédente indisponible'),
         trend(data.visits,previous && previous.visits,true)) +
       '</dl><details><summary>Comprendre la synthèse</summary><p>Chaque fonctionnalité compte une fois par parcours. ' +
@@ -288,15 +288,15 @@
       renderFeatures({features:metrics, cards:featureCards(data,metrics)});
     } catch (error) {
       if (request === featureRequest && canExportActivity() && panel)
-        panel.textContent = 'Statistiques indisponibles. Vérifiez la migration admin_feature_daily ou réessayez sur une période plus courte.';
+        panel.textContent = 'Statistiques indisponibles. Réessayez sur une période plus courte.';
     }
   }
 
   var featureSort = { key:'eligible', direction:-1 };
   var featureColumns = [
-    ['label','Fonctionnalité'],['eligible','Disponible'],['seen','Visible'],['used','Interactions'],
+    ['label','Fonctionnalité'],['eligible','Disponible'],['seen','Vue'],['used','Utilisée'],
     ['visibility','Taux de visibilité'],['interaction','Taux d’interaction'],
-    ['change','Évolution'],['status','Diagnostic']
+    ['change','Évolution'],['status','Bilan']
   ];
 
   // Repères éditoriaux modifiables. Les dates correspondent aux ajouts dans Git.
@@ -336,7 +336,7 @@
         return result('new','Nouveau suivi',r.eligible,available,
           'Suivi ajouté le ' + introduced.split('-').reverse().join('/') + '. Les premières mesures restent indicatives.');
       return result('small','Données insuffisantes',r.eligible,available,
-        'Il faut au moins ' + minimum + ' parcours avec disponibilité mesurée.');
+        'Il faut au moins ' + minimum + ' visites où cette fonctionnalité était disponible.');
     }
     // Errors are recorded per eligible journey, including results without a click.
     if (r.errors/r.eligible >= config.errorShare)
@@ -470,7 +470,7 @@
       '<p>Diagnostic : un suivi récemment ajouté reste bleu pendant ' + diagnosticConfig.newDays +
       ' jours si son échantillon est insuffisant. Les seuils dépendent de la fonction du bloc. Ouvrir les détails pour connaître le calcul. Une erreur signalée ne prouve pas un dysfonctionnement.</p></details>' +
       '<div class="ft-wrap">' + (measured.length ? featureTable(measured) : '') + '</div>' +
-      (missing.length ? '<details class="ft-help"><summary>Aucune disponibilité mesurée (' + missing.length + ')</summary><ul>' +
+      (missing.length ? '<details class="ft-help"><summary>Aucune présence mesurée (' + missing.length + ')</summary><ul>' +
         missing.map(function (r) { return '<li>' + esc(r.label) + ' ' + diagnosticBadge(r.diagnostic) + '</li>'; }).join('') + '</ul></details>' : '');
     var wrap = panel.querySelector('.ft-wrap');
     if (!wrap || !measured.length) return;

@@ -28,7 +28,7 @@ test('historique limité explicitement annoncé et détail des fonctionnalités 
  a.c.GoeloAdminActivity.tab('features');
  await new Promise(setImmediate);
  assert.deepEqual(calls,[['admin_feature_daily',30,true,true]]);
- const html=a.el('act-analytics-panel').innerHTML;assert.match(html,/Ce qui est vu et utilisé/);assert.match(html,/Aucune disponibilité mesurée/);assert.match(html,/602<\/dd>/);assert.match(html,/60 parcours avec interaction après visibilité/);assert.match(html,/Une absence d’interaction ne signifie pas un désintérêt/);
+ const html=a.el('act-analytics-panel').innerHTML;assert.match(html,/Ce qui est vu et utilisé/);assert.match(html,/Aucune présence mesurée/);assert.match(html,/602<\/dd>/);assert.match(html,/60 parcours avec interaction après visibilité/);assert.match(html,/Une absence d’interaction ne signifie pas un désintérêt/);
 });
 test('les libellés de parcours échappent les données utilisateur et les filtres membres restent disponibles',async()=>{
  const row=event('real','<img src=x onerror=alert(1)>');const a=setup([row]);await a.c.GoeloAdminActivity.refresh();
@@ -124,10 +124,10 @@ test('synthèse pondérée, tendances et seuils',()=>{
  previous.days=29;
  assert.doesNotMatch(render(),/↑|↓/);
  data.daily=[];
- assert.match(render(),/Visibilité globale<\/dt><dd>—/);
+ assert.match(render(),/Part vue<\/dt><dd>—/);
  data.daily=[row('polls',30,0,0)];
- assert.match(render(),/Visibilité globale<\/dt><dd>0\s*%/);
- assert.match(render(),/Interaction globale<\/dt><dd>—/);
+ assert.match(render(),/Part vue<\/dt><dd>0\s*%/);
+ assert.match(render(),/Part utilisée après affichage<\/dt><dd>—/);
 });
 
 test('tableau : interactions après visibilité, conversions, seuil et absence de mesure',()=>{

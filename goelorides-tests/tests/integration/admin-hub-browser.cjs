@@ -20,6 +20,11 @@ const root=path.resolve(__dirname,'../../..');
     if(name==='admin_activity_network_links')return {data:(args.p_event_ids||[]).map(event_id=>({event_id,network_key:'a'.repeat(64),period:new Date().toISOString().slice(0,7)}))};
     return {data:{ok:true}};
    },from:(table)=>{
+    if(location.pathname==='/admin.html'){
+      adminCalls.push(table);
+      const data=table==='routes'?[{day:'2099-04-13',departure:'09:00',track_name:'Goëlo'},{day:'2099-01-01',status:'cancelled'}]:[{first_name:'Camille'}];
+      const q={select:()=>q,eq:()=>q,gte:()=>q,lte:()=>q,order:()=>q,limit:()=>q,data,count:data.length};return q;
+    }
     if(table==='rides')return {select:()=>({order:async()=>({data:[{id:'one',title:'Boucle du Goëlo',distance_km:45,elevation_gain:400},{id:'two',title:'Les falaises',distance_km:60,elevation_gain:600}]})})};
     adminCalls.push('history');const q={select:()=>q,gte:()=>q,lte:()=>q,order:()=>q,range:async()=>({data:[
     ...(location.pathname==='/admin-activite.html'?['sprint','cafe'].map((feature,i)=>({id:'demo'+i,event_type:'RIDE_INFO_OPENED',created_at:new Date().toISOString(),metadata:{visitor_session_id:'browser-real',analytics_version:1,page:'home',feature,analytics_action:i?'exposed':'used',outcome:i?null:'clicked'}})):[]),
@@ -34,8 +39,13 @@ const root=path.resolve(__dirname,'../../..');
  });
  const overflow=async()=>{const issue=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?null:{url:location.pathname,width:innerWidth,nodes:Array.from(document.querySelectorAll('body *')).filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.right>innerWidth+1}).slice(0,8).map(el=>({tag:el.tagName,class:el.className,id:el.id,right:el.getBoundingClientRect().right}))});assert.equal(issue,null,JSON.stringify(issue));};
  await page.goto('http://admin.test/admin.html');await page.locator('#gtr-admin-panel').waitFor({state:'visible'});
- assert.equal(await page.locator('.admin-quicklinks a').count(),10);assert.equal(await page.locator('.admin-hub-group').count(),3);assert.equal(await page.locator('.topbar-nav').count(),0);assert.equal(await page.locator('#act-dashboard,#admin-home-alerts,#admin-participation-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);await overflow();await page.screenshot({path:'/tmp/admin-hub-mobile.png',fullPage:true});
- await page.locator('.admin-quicklinks').getByRole('link',{name:'Itinéraires',exact:false}).click();
+ assert.equal(await page.locator('.ride-tools a').count(),5);assert.equal(await page.locator('.ride-grid .ride-stat').count(),6);assert.equal(await page.locator('.topbar-nav').count(),0);assert.equal(await page.locator('#act-dashboard,#admin-home-alerts,#admin-participation-panel').count(),0);assert.equal(await page.locator('#stat-rides strong').textContent(),'1');await overflow();await page.screenshot({path:'/tmp/admin-hub-mobile.png',fullPage:true});
+ assert.deepEqual(await page.locator('.ride-stat strong').allTextContents(),['13','0','1','1','—','1']);
+ for(const key of ['next','alerts','requests']){
+   await page.locator('#stat-'+key).click();await page.locator('#sheet-'+key).waitFor();await overflow();
+   await page.getByRole('button',{name:/Fermer/}).click();
+ }
+ await page.locator('.ride-tools').getByRole('link',{name:'Itinéraires',exact:false}).click();
  await page.locator('#ar-rides-list .ar-ride-card').last().waitFor({state:'visible'});
  assert.equal(await page.locator('#ar-rides-list .ar-ride-card').count(),2);
  for(const width of [320,390,1100]){
@@ -44,21 +54,21 @@ const root=path.resolve(__dirname,'../../..');
   assert(spacing.gap>=24);assert.equal(spacing.border,2);assert.equal(spacing.accent,4);
  }
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/admin-itineraires-mobile.png',fullPage:true});
- await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-hub-group').first().waitFor();
- await page.locator('.admin-quicklinks').getByRole('link',{name:/Mes sorties/}).click();
+ await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.ride-grid').first().waitFor();
+ await page.locator('#stat-rides').click();
  await page.getByRole('heading',{name:'Mes sorties',exact:true}).waitFor();
  assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"], .tr-outings-create, [data-authorized-create-sortie]').count(),0);
  assert.equal(await page.locator('.tr-outings-tools').evaluate(el=>el.open),false);
  assert(await page.locator('#sorties-list').isVisible());
  for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});await overflow();assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"],.tr-outings-create,[data-authorized-create-sortie]').count(),0);}
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/admin-mes-sorties-mobile.png',fullPage:true});
- await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-hub-group').first().waitFor();
+ await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.ride-grid').first().waitFor();
 
- await page.getByRole('link',{name:/Alertes de participation/}).last().click();await page.locator('#admin-participation-panel').waitFor({state:'visible'});assert(await page.getByRole('button',{name:'Activer les alertes sur cet appareil'}).isVisible());await overflow();await page.screenshot({path:'/tmp/admin-participations-mobile.png',fullPage:true});
- await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-hub-group').first().waitFor();assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
- await page.locator('.admin-quicklinks').getByRole('link',{name:/Alertes de l’accueil/}).click();await page.locator('.admin-ha-card').waitFor();assert(await page.locator('[data-alert-action=show]').isVisible());await overflow();await page.screenshot({path:'/tmp/admin-alertes-accueil-mobile.png',fullPage:true});
+ await page.locator('#stat-alerts').click();await page.getByRole('link',{name:/Alertes de participation/}).last().click();await page.locator('#admin-participation-panel').waitFor({state:'visible'});assert(await page.getByRole('button',{name:'Activer les alertes sur cet appareil'}).isVisible());await overflow();await page.screenshot({path:'/tmp/admin-participations-mobile.png',fullPage:true});
+ await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.ride-grid').first().waitFor();assert.equal(await page.locator('#stat-rides strong').textContent(),'1');
+ await page.locator('.ride-tools').getByRole('link',{name:/Alertes de l’accueil/}).click();await page.locator('.admin-ha-card').waitFor();assert(await page.locator('[data-alert-action=show]').isVisible());await overflow();await page.screenshot({path:'/tmp/admin-alertes-accueil-mobile.png',fullPage:true});
 
- await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('.admin-quicklinks').getByRole('link',{name:/Activité du site/}).click();
+ await page.getByRole('link',{name:'← Retour au Dashboard'}).click();await page.locator('#stat-events').click();
  await page.locator('.metric').first().waitFor();
  assert.equal(await page.locator('.activity-hub-card').count(),6);
  assert.deepEqual(await page.locator('.metric b').allTextContents(),['1','2','1','1']);
@@ -90,9 +100,12 @@ const root=path.resolve(__dirname,'../../..');
  assert.equal(await page.locator('.pulse-section .pulse-summary-link').getAttribute('href'),'http://admin.test/admin-activite-fonctionnalites.html');
  await page.locator('#pulse-features').click();
  await page.getByRole('heading',{name:'Synthèse'}).waitFor();
+ assert.equal(await page.locator('#act-period').isVisible(),false);
+ await page.locator('.ride-filters summary').click();assert(await page.locator('#act-period').isVisible());
+ await page.locator('.ride-filters summary').click();
  const cards=page.locator('.feature-summary dl > div');
  assert.equal(await cards.count(),8);
- assert.deepEqual(await cards.locator('dt').allTextContents(),['Parcours analysés','Fonctionnalités suivies','Visibilité globale','Interaction globale','La plus utilisée','La moins découverte','À surveiller','Évolution des parcours']);
+ assert.deepEqual(await cards.locator('dt').allTextContents(),['Visites analysées','Fonctionnalités suivies','Part vue','Part utilisée après affichage','La plus utilisée','La moins découverte','À surveiller','Évolution des visites']);
  for(const width of [320,390,430,1100]){
   await page.setViewportSize({width,height:844});await overflow();
   assert(await cards.evaluateAll(items=>items.every(el=>el.clientHeight>0 && el.scrollWidth<=el.clientWidth+1)));
@@ -108,10 +121,10 @@ const root=path.resolve(__dirname,'../../..');
  await page.locator('[data-act-network]').click();await page.waitForURL('**/admin-activite-parcours.html?*');await page.locator('[data-act-clear-network]').waitFor();assert.equal(new URL(page.url()).searchParams.get('network'),'a'.repeat(64));
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Activité des utilisateurs/}).click();await page.locator('#act-member-category').waitFor();await overflow();
  await page.getByRole('link',{name:'← Retour à Activité'}).click();await page.locator('.pulse-more summary').click();await page.locator('.activity-hub-grid').getByRole('link',{name:/Exporter et nettoyer/}).click();await page.locator('#act-export-btn').waitFor();assert.equal(await page.locator('#act-period,#act-analytics-panel').count(),0);assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);
- await page.getByRole('link',{name:'Dashboard',exact:true}).click();await page.locator('.admin-hub-group').first().waitFor();
+ await page.getByRole('link',{name:'Dashboard',exact:true}).click();await page.locator('.ride-grid').first().waitFor();
  await page.goto('http://admin.test/team-rider.html?leader=1');await page.locator('#dashboard').waitFor({state:'visible'});assert.equal(await page.locator('a[href*="gestion-sorties.html?mode=create"],.tr-outings-create,[data-authorized-create-sortie]').count(),0);await overflow();
  await page.goto('about:blank');
  await page.goto('http://admin.test/admin.html#admin-participation-panel');await page.waitForURL('**/admin-participations.html');await page.locator('#admin-participation-panel').waitFor({state:'visible'});
  for(const file of ['admin.html','admin-participations.html','admin-alertes-accueil.html','admin-activite.html','admin-activite-vue.html','admin-activite-parcours.html','admin-activite-fonctionnalites.html','admin-activite-reseaux.html','admin-activite-utilisateurs.html','admin-activite-outils.html']){await page.goto('http://admin.test/'+file+'?visitor=1');assert(await page.locator('#gtr-admin-panel').isHidden());assert(await page.locator('#gtr-admin-gate').isVisible());assert.deepEqual(await page.evaluate(()=>window.adminCalls),[]);}
- assert.deepEqual(errors,[]);await browser.close();console.log('PASS : Dashboard en cadres, zéro chargement de détails, navigation mobile des trois pages, retour, favoris historiques et contrôle admin.');
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS : Dashboard avec indicateurs et panneaux, navigation mobile des trois pages, retour, favoris historiques et contrôle admin.');
 })().catch(e=>{console.error(e);process.exit(1)});

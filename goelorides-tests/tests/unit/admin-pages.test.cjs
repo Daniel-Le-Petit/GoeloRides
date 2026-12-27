@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-test('le Dashboard ne contient que son titre et ses dix cadres regroupés, sans détail ni requête d’activité',()=>{
+test('le Dashboard présente six cartes et trois panneaux sans charger les modules de gestion',()=>{
  const html=read('admin.html');const main=html.slice(html.indexOf('<div id="gtr-admin-panel"'),html.indexOf('</div><!-- /#gtr-admin-panel -->'));
- assert.equal((main.match(/<a href=/g)||[]).length,10);assert(!/<section|<details|<table|<textarea/.test(main));
+ assert.equal((main.match(/class="ride-stat"/g)||[]).length,6);assert(!/<section|<details|<table|<textarea/.test(main));
  for(const id of ['id="act-dashboard"','id="admin-home-alerts"','id="admin-participation-panel"'])assert(!main.includes(id));
  for(const script of ['gestion-team-rider-admin.js','goelo-admin-activity.js','admin-home-alerts.js','admin-participation-notifications.js','goelo-onesignal.js'])assert(!html.includes('src="js/'+script)&&!html.includes('src="'+script));
  for(const target of ['admin-participations.html','admin-alertes-accueil.html','admin-activite.html'])assert(main.includes('href="'+target+'"'));
@@ -59,7 +59,7 @@ test('chaque cadre ouvre une page dédiée avec une seule rubrique et ses retour
  const pages={vue:'overview',parcours:'journeys',fonctionnalites:'features',reseaux:'networks',utilisateurs:'members',outils:'tools'};
  const hub=read('admin-activite.html');
  for(const [slug,view]of Object.entries(pages)){
-  const file='admin-activite-'+slug+'.html',html=read(file);assert(hub.includes('href="'+file+'"'));assert(html.includes('data-activity-view="'+view+'"'));assert(html.includes('href="admin-activite.html">← Retour à Activité'));assert(html.includes('href="admin.html">Dashboard'));
+  const file='admin-activite-'+slug+'.html',html=read(file);assert(hub.includes('href="'+file+'"'));assert(html.includes('data-activity-view="'+view+'"'));assert(html.includes('href="admin-activite.html">← Retour à Activité'));assert.equal(html.includes('href="admin.html">Dashboard'),view!=="features");
   assert(!html.includes('data-act-tab='));
   assert.equal(html.includes('id="act-export-btn"'),view==='tools');
   assert.equal(html.includes('id="act-cleanup-btn"'),view==='tools');
@@ -69,9 +69,9 @@ test('chaque cadre ouvre une page dédiée avec une seule rubrique et ses retour
 });
 
 test('toutes les anciennes destinations du menu sont accessibles depuis les cadres, sans liste dupliquée en haut',()=>{
- const html=read('admin.html'),targets=[...html.matchAll(/<a href="([^"]+)"><strong>/g)].map(m=>m[1].split('?')[0]);
+ const html=read('admin.html'),targets=[...html.slice(html.indexOf('<div id="gtr-admin-panel"')).matchAll(/<a href="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
  for(const page of ['admin-activite.html','admin-participations.html','admin-approbations.html','admin-cyclistes.html','admin-sondages.html','admin-alertes-accueil.html','admin-photos.html','allrides.html','team-rider.html','community-manager.html'])assert(targets.includes(page),page);
- assert.equal(new Set(targets).size,10);assert.equal((html.match(/class="admin-hub-group"/g)||[]).length,3);
+ assert.equal(new Set(targets).size,10);assert.equal((html.match(/class="ride-sheet"/g)||[]).length,3);
  for(const page of ['admin.html','admin-activite.html','admin-participations.html','admin-alertes-accueil.html','admin-approbations.html','admin-cyclistes.html','admin-sondages.html','community-manager.html','admin-activite-vue.html','admin-activite-parcours.html','admin-activite-fonctionnalites.html','admin-activite-reseaux.html','admin-activite-utilisateurs.html','admin-activite-outils.html'])assert(!read(page).includes('<nav class="topbar-nav"'),page);
 });
 test('les quatre nouvelles destinations ont un retour Dashboard dans leur espace protégé',()=>{
@@ -85,7 +85,7 @@ test('les quatre nouvelles destinations ont un retour Dashboard dans leur espace
 test('Mes sorties : aucun raccourci de création, quel que soit le rôle',()=>{
  const hub=read('admin.html'),page=read('team-rider.html');
  assert(!hub.includes('<strong>Gérer les sorties</strong>'));assert(!hub.includes('<strong>＋ Créer une sortie</strong>'));
- assert.equal((hub.match(/<strong>Mes sorties<\/strong>/g)||[]).length,1);
+ assert.equal((hub.match(/>Mes sorties →/g)||[]).length,1);
  assert(page.includes('<h1>Mes sorties</h1>'));
  assert(!page.includes('tr-outings-create'));
  assert(!page.includes('data-authorized-create-sortie'));
