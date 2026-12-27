@@ -229,7 +229,10 @@
     var enough = active.filter(function (r) { return r.eligible >= 30; });
     var low = rank(enough,function (r) { return -r.seen/r.eligible; },
       function (r) { return percent(r.seen/r.eligible) + ' · ' + r.seen + '/' + r.eligible; });
-    var alerts = enough.filter(function (r) { return r.seen/r.eligible < 0.3; });
+    var evaluated = active.map(function (r) {
+      return {row:r,diagnostic:r.diagnostic || diagnoseFeature(r,data.end)};
+    }).filter(function (item) { return !['small','new'].includes(item.diagnostic.code); });
+    var alerts = evaluated.filter(function (item) { return item.diagnostic.alert; });
     var dates = previous ? previous.start.split('-').reverse().join('/') + ' au ' +
       previous.end.split('-').reverse().join('/') : '';
     return '<section class="feature-summary"><h3>Synthèse</h3><dl>' +
@@ -241,9 +244,9 @@
       card('Interaction globale',percent(now.interaction),now.seen ? now.used + ' sur ' + now.seen + ' visibles' : 'Aucune visibilité mesurée',
         trend(now.interaction,old && old.interaction,previous && data.seen_visits >= 30 && previous.seen_visits >= 30)) +
       card('La plus utilisée',top[0],top[1]) + card('La moins découverte',low[0],low[1]) +
-      card('À surveiller',enough.length ? alerts.length : '—',alerts.length ? alerts.map(function (r) {
-        return r.label + ' (' + r.seen + '/' + r.eligible + ')';
-      }).join(' · ') : enough.length ? 'Sur ' + enough.length + ' évaluées' : 'Moins de 30 parcours par fonctionnalité') +
+      card('À surveiller',evaluated.length ? alerts.length : '—',alerts.length ? alerts.map(function (item) {
+        return item.row.label + ' · ' + item.diagnostic.label + ' (' + item.diagnostic.n + ' parcours)';
+      }).join(' · ') : evaluated.length ? 'Sur ' + evaluated.length + ' évaluées' : 'Échantillons insuffisants') +
       card('Évolution des parcours',comparable ? previous.visits + ' → ' + data.visits : 'Indisponible',
         previous ? (comparable ? 'Du ' + dates : 'Couverture ou effectif insuffisant · du ' + dates) :
         (_days === 365 ? 'Deux années de suivi nécessaires' : 'Période précédente indisponible'),
@@ -251,7 +254,7 @@
       '</dl><details><summary>Comprendre la synthèse</summary><p>Chaque fonctionnalité compte une fois par parcours. ' +
       'La visibilité rapporte les blocs vus aux blocs proposés. Le taux d’interaction compte les utilisations après visibilité. ' +
       'Le classement des utilisations inclut aussi les clics sans visibilité préalable. ' +
-      'Découverte et surveillance exigent 30 parcours par fonctionnalité. Une visibilité sous 30 % invite à vérifier le placement. ' +
+      'Découverte et surveillance exigent 30 parcours par fonctionnalité. Les alertes regroupent les diagnostics À optimiser, Peu découverte et À investiguer. ' +
       'Les flèches indiquent une variation relative à heure égale, avec au moins 30 parcours pertinents par période, ' +
       'des traces chaque jour et une base positive. Une journée avec traces peut rester partielle.</p></details></section>';
   }
@@ -281,7 +284,8 @@
           'Aucune mesure exploitable après filtrage. La fréquentation est inconnue.');
       if (count && data.days) count.textContent = data.visits + ' parcours suivis · ' +
         data.browsers + ' identifiants de navigateur distincts (plusieurs possibles par personne)';
-      renderFeatures({data:data,features:rows, cards:featureCards(data,rows)});
+      var metrics = featureMetrics(data,rows);
+      renderFeatures({features:metrics, cards:featureCards(data,metrics)});
     } catch (error) {
       if (request === featureRequest && canExportActivity() && panel)
         panel.textContent = 'Statistiques indisponibles. Vérifiez la migration admin_feature_daily ou réessayez sur une période plus courte.';
@@ -295,11 +299,83 @@
     ['change','Évolution'],['status','Diagnostic']
   ];
 
+  // Repères éditoriaux modifiables. Les dates correspondent aux ajouts dans Git.
+  var diagnosticConfig = {
+    minimum:30, newDays:14, errorShare:0.10,
+    profiles:{
+      information:{ discovery:0.30, visibility:0.60, interaction:null },
+      navigation:{ discovery:0.20, visibility:0.40, interaction:0.05 },
+      action:{ discovery:0.30, visibility:0.50, interaction:0.10 }
+    },
+    information:['map','participants','groups','practical','level','album'],
+    action:['participation','polls','sprint_start','upcoming','gpx'],
+    introduced:{
+      '2026-12-19':['cafe','profile','my_rides','create_ride','cafe_discussions','cafe_terrace',
+        'cafe_rides','cafe_alerts','cafe_me'],
+      '2026-12-22':['sprint','sprint_start']
+    },
+    overrides:{ participation:{ interaction:0.05 } }
+  };
+
+  function diagnoseFeature(r,end) {
+    var config = diagnosticConfig, minimum = Math.max(30,config.minimum);
+    var type = config.information.includes(r.key) ? 'information' :
+      config.action.includes(r.key) ? 'action' : 'navigation';
+    var goal = Object.assign({},config.profiles[type],config.overrides[r.key]);
+    var introduced = Object.keys(config.introduced).find(function (date) {
+      return config.introduced[date].includes(r.key);
+    });
+    var age = (Date.parse(end)-Date.parse(introduced))/86400000;
+    function result(code,label,n,base,reason) {
+      return {code:code,label:label,n:n,base:base,reason:reason,
+        alert:['review','optimize','low'].includes(code)};
+    }
+    var available = 'disponibles', visible = 'visibles';
+    if (r.eligible < minimum) {
+      if (age >= 0 && age < config.newDays)
+        return result('new','Nouveau suivi',r.eligible,available,
+          'Suivi ajouté le ' + introduced.split('-').reverse().join('/') + '. Les premières mesures restent indicatives.');
+      return result('small','Données insuffisantes',r.eligible,available,
+        'Il faut au moins ' + minimum + ' parcours avec disponibilité mesurée.');
+    }
+    // Errors are recorded per eligible journey, including results without a click.
+    if (r.errors/r.eligible >= config.errorShare)
+      return result('review','À investiguer',r.eligible,available,
+        r.errors + ' parcours avec erreur sur ' + r.eligible + '. Seuil de vérification : ' +
+        featurePercent(config.errorShare) + ' des parcours disponibles.');
+    var exposure = r.seen/r.eligible;
+    var observed = featurePercent(exposure) + ' de visibilité (' + r.seen + '/' + r.eligible + '). ';
+    if (exposure < goal.discovery)
+      return result('low','Peu découverte',r.eligible,available,observed +
+        'Seuil de découverte : ' + featurePercent(goal.discovery) + '.');
+    if (exposure < goal.visibility)
+      return result('optimize','À optimiser',r.eligible,available,observed +
+        'Objectif de visibilité : ' + featurePercent(goal.visibility) + '.');
+    if (goal.interaction === null)
+      return result('good','Performante',r.eligible,available,observed +
+        'Objectif de visibilité atteint (' + featurePercent(goal.visibility) +
+        '). Ce contenu peut être consulté sans clic.');
+    if (r.seen < minimum)
+      return result('small','Données insuffisantes',r.seen,visible,observed +
+        'Il faut au moins ' + minimum + ' parcours visibles pour évaluer les interactions.');
+    var rate = r.after_seen/r.seen;
+    var reason = observed + featurePercent(rate) + ' d’interaction après visibilité (' +
+      r.after_seen + '/' + r.seen + '). Objectifs de visibilité et d’interaction : ' +
+      featurePercent(goal.visibility) + ' et ' + featurePercent(goal.interaction) + '.';
+    return rate < goal.interaction ? result('optimize','À optimiser',r.seen,visible,reason) :
+      result('good','Performante',r.seen,visible,reason);
+  }
+
+  function diagnosticBadge(d) {
+    return '<span class="ft-badge ft-badge-' + d.code + '">' + esc(d.label) +
+      '</span><small class="ft-sample">' + d.n + ' parcours ' + d.base + '</small>';
+  }
+
   function featureMetrics(data, rows) {
     var previous = data.previous;
     var old = new Map(previous ? featureRows(previous).map(function (r) { return [r.key,r]; }) : []);
     return rows.map(function (r) {
-      var prior = old.get(r.key);
+      var prior = old.get(r.key), diagnostic = diagnoseFeature(r,data.end);
       var visibility = r.eligible ? r.seen/r.eligible : null;
       var interaction = r.seen ? r.after_seen/r.seen : null;
       var comparable = prior && data.days === _days && previous.days === _days &&
@@ -308,8 +384,7 @@
         visibility:visibility, interaction:interaction,
         change:comparable ? interaction/(prior.after_seen/prior.seen)-1 : null,
         conversion:r.key === 'participation' && r.used ? r.followed/r.used : null,
-        status:!r.eligible ? 'Sans mesure' : r.eligible < 30 ? 'Données insuffisantes' :
-          visibility < 0.3 ? 'Peu découverte' : 'Suivi actif'
+        status:diagnostic.label, diagnostic:diagnostic
       });
     });
   }
@@ -333,7 +408,7 @@
       r.conversion == null ? 'Conversion non calculable sans clic.' :
       'Conversion en inscription : ' + featurePercent(r.conversion) + ' (' + r.followed + '/' + r.used +
       ' parcours avec clic suivi d’une confirmation, une fois par parcours).';
-    return '<p>' + r.after_seen + ' parcours avec interaction après visibilité sur ' + r.seen +
+    return '<p><strong>' + esc(r.status) + '</strong> · ' + esc(r.diagnostic.reason) + '</p><p>' + r.after_seen + ' parcours avec interaction après visibilité sur ' + r.seen +
       ' visibles. ' + r.without_use + ' visibles sans interaction. ' + r.unseen +
       ' sans visibilité mesurée. ' + r.errors + ' avec erreur.</p><p>' + conversion +
       (r.key === 'participation' ? ' Si la sortie n’est pas identifiée au clic, le rapprochement porte sur le parcours.' :
@@ -344,6 +419,7 @@
 
   function featureTable(rows) {
     function cell(r,key) {
+      if (key === 'status') return diagnosticBadge(r.diagnostic);
       if (key === 'visibility' || key === 'interaction') {
         var rate = r[key];
         return rate == null ? '—' : featurePercent(rate) +
@@ -381,7 +457,7 @@
   function renderFeatures(summary) {
     var panel = _$('act-analytics-panel');
     if (!panel) return;
-    var rows = featureMetrics(summary.data,summary.features);
+    var rows = summary.features;
     var measured = rows.filter(function (r) { return r.eligible; });
     var missing = rows.filter(function (r) { return !r.eligible; });
     panel.innerHTML = summary.cards + '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' +
@@ -390,10 +466,12 @@
       '<p>Disponible signifie présent sur la page. Visible signifie au moins la moitié du bloc ou de l’écran pendant une seconde, onglet actif. ' +
       'Chaque colonne compte des parcours distincts. Visibilité = visibles / disponibles. Interactions inclut tous les usages. ' +
       'Le taux d’interaction compte uniquement les usages après visibilité, divisés par les parcours visibles. ' +
-      'L’évolution relative exige 30 parcours visibles par période, une base positive et des mesures chaque jour.</p></details>' +
+      'L’évolution relative exige 30 parcours visibles par période, une base positive et des mesures chaque jour.</p>' +
+      '<p>Diagnostic : un suivi récemment ajouté reste bleu pendant ' + diagnosticConfig.newDays +
+      ' jours si son échantillon est insuffisant. Les seuils dépendent de la fonction du bloc. Ouvrir les détails pour connaître le calcul. Une erreur signalée ne prouve pas un dysfonctionnement.</p></details>' +
       '<div class="ft-wrap">' + (measured.length ? featureTable(measured) : '') + '</div>' +
       (missing.length ? '<details class="ft-help"><summary>Aucune disponibilité mesurée (' + missing.length + ')</summary><ul>' +
-        missing.map(function (r) { return '<li>' + esc(r.label) + '</li>'; }).join('') + '</ul></details>' : '');
+        missing.map(function (r) { return '<li>' + esc(r.label) + ' ' + diagnosticBadge(r.diagnostic) + '</li>'; }).join('') + '</ul></details>' : '');
     var wrap = panel.querySelector('.ft-wrap');
     if (!wrap || !measured.length) return;
     function sort(key,focus) {

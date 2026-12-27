@@ -92,3 +92,16 @@
   .ft-detail:not([hidden]),.ft-detail td { display:block; }
   .ft-detail td { border:1px solid var(--border); border-top:none; border-radius:0 0 14px 14px; padding:10px 14px; }
 }
+
+.ft-badge { display:inline; font-size:12px; font-weight:650; line-height:1.5; }
+.ft-badge::before { content:""; display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; background:var(--signal); }
+.ft-badge-good { --signal:#66dcb1; }
+.ft-badge-optimize { --signal:#f3d16b; }
+.ft-badge-low { --signal:#ff9e55; }
+.ft-badge-review { --signal:#ff737c; }
+.ft-badge-small { --signal:#c7cdd4; }
+.ft-badge-new { --signal:#76baff; }
+.ft-sample { display:block; font-size:11px; line-height:1.45; color:var(--muted); margin-top:3px; }
+.ft-help li { margin-bottom:10px; }
+.ft-help li .ft-badge { margin-left:6px; }
+.ft-grid .ft-status>span.ft-badge { display:inline; color:var(--text); font-size:12px; }

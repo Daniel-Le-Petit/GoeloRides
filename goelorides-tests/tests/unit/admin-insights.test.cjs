@@ -149,3 +149,27 @@ test('tableau : interactions après visibilité, conversions, seuil et absence d
  previous.daily[0].after_seen=0;
  assert.equal(get('participation').change,null);
 });
+
+test('diagnostics : six statuts, effectif pertinent et seuils par usage',()=>{
+ const api=setup([]).c.GoeloAdminActivity;
+ function diagnose(key,eligible,seen,after_seen,errors=0,end='2027-01-30'){
+   const data={end,daily:[{feature:key,eligible,seen,after_seen,errors}]};
+   return api.metrics(data,api.rows(data)).find(r=>r.key===key).diagnostic;
+ }
+ assert.equal(diagnose('sprint',0,0,0,0,'2027-01-04').code,'new');
+ assert.equal(diagnose('sprint',0,0,0,0,'2027-01-05').code,'small');
+ assert.equal(diagnose('sprint',1,0,0,0,'2026-12-21').code,'small');
+ assert.equal(diagnose('participation',29,0,0,29).code,'small');
+ assert.equal(diagnose('participation',30,0,0,3).code,'review');
+ assert.equal(diagnose('participation',30,8,0).code,'low');
+ assert.equal(diagnose('participation',30,9,0).code,'optimize');
+ const small=diagnose('participation',40,29,0);
+ assert.equal(small.code,'small');
+ assert.equal(small.n,29);
+ assert.equal(diagnose('participation',50,40,2).code,'good');
+ assert.equal(diagnose('polls',50,40,2).code,'optimize');
+ assert.equal(diagnose('cafe',50,40,2).code,'good');
+ for(const key of ['groups','practical','participants','map','album','level']){
+   assert.equal(diagnose(key,30,18,0).code,'good');
+ }
+});

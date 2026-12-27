@@ -86,8 +86,7 @@ La visibilité globale divise la somme des parcours visibles par fonctionnalité
 celle des parcours disponibles. L’interaction rapporte les utilisations après visibilité
 aux visibilités. Les écarts relatifs exigent une base positive, une trace chaque jour
 et au moins 30 parcours distincts pertinents dans chaque fenêtre. Ce seuil ne garantit
-pas une couverture complète. La surveillance porte sur la visibilité sous 30 % à partir
-de 30 parcours éligibles, sans conclusion sur l’utilité du contenu.
+pas une couverture complète. La carte À surveiller regroupe les trois diagnostics qui appellent une vérification.
 
 ### Tableau des fonctionnalités
 
@@ -100,5 +99,33 @@ indisponible reste en fin de tri. Les fonctionnalités sans disponibilité sont 
 Pour la participation, le détail rapporte les parcours avec un clic suivi d’une inscription
 aux parcours avec clic. Quand le clic ne contient pas de référence de sortie, la confirmation
 est rapprochée au niveau du parcours uniquement. Pour les autres fonctionnalités, cette
-succession ne permet pas de mesurer la réussite de leur objectif propre. Les diagnostics
-affichés ici sont limités à la couverture et au seuil de visibilité de la synthèse.
+succession ne permet pas de mesurer la réussite de leur objectif propre.
+
+### Diagnostic automatique
+
+Les paramètres de départ sont des choix éditoriaux modifiables dans
+`diagnosticConfig` de `js/goelo-admin-activity.js`. Ils ne constituent pas des
+normes statistiques. Les valeurs sont exprimées en proportions.
+
+| Profil | Peu découverte sous | Visibilité cible | Interaction cible |
+| --- | ---: | ---: | ---: |
+| Information | 30 % | 60 % | ignorée |
+| Navigation | 20 % | 40 % | 5 % |
+| Action | 30 % | 50 % | 10 % (participation 5 %) |
+
+Chaque fonctionnalité suit les règles dans cet ordre.
+
+1. Sous 30 parcours disponibles, afficher Données insuffisantes ou Nouveau suivi
+   pendant les 14 premiers jours à partir de la date d’ajout du code (commits
+   9d8f4e0 et afa793e). La date de référence est la fin de période fournie
+   par le serveur. Une absence de données seule ne permet pas de dater le suivi.
+2. À partir de 10 % des parcours disponibles avec erreur, afficher À investiguer.
+   Une erreur ne permet pas à elle seule d’identifier la cause.
+3. En dessous du seuil de découverte, afficher Peu découverte. Entre ce seuil et
+   la cible de visibilité, afficher À optimiser.
+4. Si la visibilité atteint la cible, les contenus informatifs sont Performants.
+   Pour les autres profils, exiger 30 parcours visibles, puis comparer le taux
+   d’interaction après visibilité à la cible pour choisir À optimiser ou Performante.
+
+La ligne indique l’effectif du critère décisif. Le statut ne mesure ni satisfaction,
+ni conversion finale. Aucun nouvel événement n’est collecté.
