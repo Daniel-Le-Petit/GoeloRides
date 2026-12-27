@@ -1,7 +1,7 @@
 const {chromium}=require('@playwright/test'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../../..');
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:390,height:844}});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:390,height:844}});
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(u.hostname!=='review.test'||u.pathname.endsWith('.js'))return route.fulfill({body:'',contentType:'text/javascript'});
@@ -16,8 +16,8 @@ const root=path.resolve(__dirname,'../../..');
    for(const id of ['profile-content','bookings-content']){var el=document.getElementById(id);if(el)el.hidden=false}
   });
   const palette=await page.evaluate(()=>({body:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(document.querySelector('.ac-card')).backgroundColor,button:getComputedStyle(document.querySelector('.ac-btn:not(.ac-btn--secondary)')).backgroundColor}));
-  // Le thème immersion surcharge le bouton #profile-save ; les autres CTA gardent la palette compte.
-  assert.deepEqual(palette,{body:'rgb(13, 13, 13)',card:'rgb(26, 26, 26)',button:file==='profile.html'?'rgb(204, 255, 49)':'rgb(200, 241, 53)'});
+  // Les thèmes immersion et compte utilisent le même vert GoëloRides.
+  assert.deepEqual(palette,{body:'rgb(13, 13, 13)',card:'rgb(26, 26, 26)',button:'rgb(200, 241, 53)'});
   for(const width of [320,390,1100]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'/tmp/'+file.replace('.html','')+'-goelo.png'});
   if(file==='profile.html'){
@@ -28,7 +28,10 @@ const root=path.resolve(__dirname,'../../..');
     await page.evaluate(role=>window.GoeloNavbar.syncAuth({role,user:{id:'u'},pseudo:'Test',pending:false}),role);
     const expected=role==='user'?'my-bookings.html':'team-rider.html';
     const menu=page.locator('#gr-mobile-drawer [data-goelo-mobile-account]');
-    assert.deepEqual(await menu.locator('a').allTextContents(),['Le Café du Goëlo','Mon profil','Mes sorties']);
+    const links=['Le Café du Goëlo','Mon profil','Mes sorties'];
+    if(role!=='user')links.push('Créer une sortie');
+    if(role==='admin')links.push('Panneau Admin');
+    assert.deepEqual(await menu.locator('li:not([hidden]) > a:not([hidden])').allTextContents(),links);
     assert.equal(await menu.getByText('Mes sorties',{exact:true}).getAttribute('href'),expected);
     assert.equal(await page.locator('#gr-mobile-drawer .gr-mobile-drawer__links').getByText('Mes sorties',{exact:true}).count(),0);
     assert.equal(await page.locator('[data-goelo-user-dropdown]').getByText('Mes sorties',{exact:true}).getAttribute('href'),expected);
@@ -49,7 +52,7 @@ const root=path.resolve(__dirname,'../../..');
  for(const width of [320,390,768]){
   await page.setViewportSize({width,height:844});
   const positions=await page.evaluate(()=>Array.from(document.querySelectorAll('#gr-mobile-drawer .gr-mobile-drawer__links a,#gr-mobile-drawer .gr-mobile-drawer__account a,#gr-mobile-drawer .gr-mobile-drawer__logout')).map(el=>({label:el.textContent.trim(),x:el.getBoundingClientRect().left+parseFloat(getComputedStyle(el).paddingLeft)+parseFloat(getComputedStyle(el).borderLeftWidth)})));
-  assert.equal(positions.length,8);
+  assert.equal(positions.length,10);
   assert(positions.every(p=>Math.abs(p.x-positions[0].x)<1),JSON.stringify(positions));
  }
  await page.setViewportSize({width:390,height:844});
