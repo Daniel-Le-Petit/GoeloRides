@@ -88,3 +88,17 @@ aux visibilités. Les écarts relatifs exigent une base positive, une trace chaq
 et au moins 30 parcours distincts pertinents dans chaque fenêtre. Ce seuil ne garantit
 pas une couverture complète. La surveillance porte sur la visibilité sous 30 % à partir
 de 30 parcours éligibles, sans conclusion sur l’utilité du contenu.
+
+### Tableau des fonctionnalités
+
+Le tableau et les cartes mobiles utilisent les mêmes mesures et les mêmes règles de tri.
+La colonne Interactions compte tous les parcours avec utilisation. Le taux ne retient que
+les utilisations postérieures à une visibilité. L’évolution compare ce taux à celui de
+la période précédente selon les règles de la synthèse, par fonctionnalité. Une valeur
+indisponible reste en fin de tri. Les fonctionnalités sans disponibilité sont regroupées.
+
+Pour la participation, le détail rapporte les parcours avec un clic suivi d’une inscription
+aux parcours avec clic. Quand le clic ne contient pas de référence de sortie, la confirmation
+est rapprochée au niveau du parcours uniquement. Pour les autres fonctionnalités, cette
+succession ne permet pas de mesurer la réussite de leur objectif propre. Les diagnostics
+affichés ici sont limités à la couverture et au seuil de visibilité de la synthèse.

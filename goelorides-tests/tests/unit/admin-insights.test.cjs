@@ -1,14 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../../..');
 function setup(rows, options={}) {
- const elements=new Map(),el=id=>{if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:true,dataset:{},attrs:{},setAttribute(name,value){this.attrs[name]=value},scrollIntoView(){this.scrolled=true},handlers:{},addEventListener(name,fn){this.handlers[name]=fn},focus(){this.focused=true},closest(){return null}});return elements.get(id)};
+ const elements=new Map(),el=id=>{if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:true,dataset:{},attrs:{},setAttribute(name,value){this.attrs[name]=value},scrollIntoView(){this.scrolled=true},handlers:{},addEventListener(name,fn){this.handlers[name]=fn},focus(){this.focused=true},querySelector(){return null},closest(){return null}});return elements.get(id)};
  const documentHandlers={};
  const c={console,document:{getElementById:el,querySelectorAll:()=>[],addEventListener(name,fn){documentHandlers[name]=fn}},setInterval:()=>1,clearInterval(){},setTimeout,clearTimeout,GOELO_ROLE:'admin',GOELO_USER:{id:'daniel-id'},GOELO_DISPLAY_NAME:'Daniel',addEventListener(){}};c.window=c;
  c.goeloGetSb=()=>({rpc:async()=>options.networkError?{error:{message:'denied'}}:{data:options.networks||[]}});vm.createContext(c);
  for(const file of ['goelo-journey-insights','goelo-activity','goelo-network-insights'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),c);
  c.GoeloActivity.fetchAnalyticsEvents=async()=>({stats:{},events:c.GoeloActivity.formatEvents(rows)});
  c.GoeloJourneyInsights.collect=options.denied?async()=>{throw Error('denied')}:async()=>({rows,partial:!!options.partial});
- const source=fs.readFileSync(path.join(root,'js/goelo-admin-activity.js'),'utf8').replace('window.GoeloAdminActivity = { init: init, refresh: loadActivity };','window.GoeloAdminActivity = { init: init, refresh: loadActivity, tab: setActiveTab, bind: bindControls, cards: featureCards, rows: featureRows };');vm.runInContext(source,c);
+ const source=fs.readFileSync(path.join(root,'js/goelo-admin-activity.js'),'utf8').replace('window.GoeloAdminActivity = { init: init, refresh: loadActivity };','window.GoeloAdminActivity = { init: init, refresh: loadActivity, tab: setActiveTab, bind: bindControls, cards: featureCards, rows: featureRows, metrics: featureMetrics };');vm.runInContext(source,c);
  return {c,el,documentHandlers};
 }
 function event(sid,name,extra={}) {return {id:Math.random().toString(),event_type:'RIDE_INFO_OPENED',visitor_session_id:sid,actor_pseudo:name,created_at:new Date().toISOString(),metadata:{analytics_version:1,analytics_action:'page',page:'home',...extra}};}
@@ -128,4 +128,24 @@ test('synthèse pondérée, tendances et seuils',()=>{
  data.daily=[row('polls',30,0,0)];
  assert.match(render(),/Visibilité globale<\/dt><dd>0\s*%/);
  assert.match(render(),/Interaction globale<\/dt><dd>—/);
+});
+
+test('tableau : interactions après visibilité, conversions, seuil et absence de mesure',()=>{
+ const api=setup([]).c.GoeloAdminActivity;
+ const row={feature:'participation',eligible:60,seen:40,used:20,after_seen:10,followed:4};
+ const previous={days:30,daily:[{...row,after_seen:5}]};
+ const data={days:30,previous,daily:[row,{...row,feature:'cafe',seen:0,after_seen:0}]};
+ const get=key=>api.metrics(data,api.rows(data)).find(r=>r.key===key);
+ assert.equal(get('participation').interaction,0.25);
+ assert.equal(get('participation').conversion,0.2);
+ assert.equal(get('participation').change,1);
+ assert.equal(get('cafe').visibility,0);
+ assert.equal(get('cafe').interaction,null);
+ assert.equal(get('cafe').conversion,null);
+ assert.equal(get('polls').visibility,null);
+ previous.daily[0].seen=29;
+ assert.equal(get('participation').change,null);
+ previous.daily[0].seen=40;
+ previous.daily[0].after_seen=0;
+ assert.equal(get('participation').change,null);
 });

@@ -281,26 +281,141 @@
           'Aucune mesure exploitable après filtrage. La fréquentation est inconnue.');
       if (count && data.days) count.textContent = data.visits + ' parcours suivis · ' +
         data.browsers + ' identifiants de navigateur distincts (plusieurs possibles par personne)';
-      renderFeatures({features:rows, cards:featureCards(data,rows)});
+      renderFeatures({data:data,features:rows, cards:featureCards(data,rows)});
     } catch (error) {
       if (request === featureRequest && canExportActivity() && panel)
         panel.textContent = 'Statistiques indisponibles. Vérifiez la migration admin_feature_daily ou réessayez sur une période plus courte.';
     }
   }
 
+  var featureSort = { key:'eligible', direction:-1 };
+  var featureColumns = [
+    ['label','Fonctionnalité'],['eligible','Disponible'],['seen','Visible'],['used','Interactions'],
+    ['visibility','Taux de visibilité'],['interaction','Taux d’interaction'],
+    ['change','Évolution'],['status','Diagnostic']
+  ];
+
+  function featureMetrics(data, rows) {
+    var previous = data.previous;
+    var old = new Map(previous ? featureRows(previous).map(function (r) { return [r.key,r]; }) : []);
+    return rows.map(function (r) {
+      var prior = old.get(r.key);
+      var visibility = r.eligible ? r.seen/r.eligible : null;
+      var interaction = r.seen ? r.after_seen/r.seen : null;
+      var comparable = prior && data.days === _days && previous.days === _days &&
+        r.seen >= 30 && prior.seen >= 30 && prior.after_seen > 0;
+      return Object.assign({},r,{
+        visibility:visibility, interaction:interaction,
+        change:comparable ? interaction/(prior.after_seen/prior.seen)-1 : null,
+        conversion:r.key === 'participation' && r.used ? r.followed/r.used : null,
+        status:!r.eligible ? 'Sans mesure' : r.eligible < 30 ? 'Données insuffisantes' :
+          visibility < 0.3 ? 'Peu découverte' : 'Suivi actif'
+      });
+    });
+  }
+
+  function featurePercent(value) {
+    return value == null ? '—' : value.toLocaleString('fr-FR',{style:'percent',maximumFractionDigits:1});
+  }
+
+  function sortedFeatures(rows) {
+    var key = featureSort.key;
+    return rows.slice().sort(function (a,b) {
+      var x = a[key], y = b[key];
+      if ((x == null) !== (y == null)) return x == null ? 1 : -1;
+      var diff = typeof x === 'string' ? x.localeCompare(y,'fr') : x-y;
+      return diff * featureSort.direction || a.label.localeCompare(b.label,'fr');
+    });
+  }
+
+  function featureDetail(r) {
+    var conversion = r.key !== 'participation' ? 'Objectif de conversion non mesuré.' :
+      r.conversion == null ? 'Conversion non calculable sans clic.' :
+      'Conversion en inscription : ' + featurePercent(r.conversion) + ' (' + r.followed + '/' + r.used +
+      ' parcours avec clic suivi d’une confirmation, une fois par parcours).';
+    return '<p>' + r.after_seen + ' parcours avec interaction après visibilité sur ' + r.seen +
+      ' visibles. ' + r.without_use + ' visibles sans interaction. ' + r.unseen +
+      ' sans visibilité mesurée. ' + r.errors + ' avec erreur.</p><p>' + conversion +
+      (r.key === 'participation' ? ' Si la sortie n’est pas identifiée au clic, le rapprochement porte sur le parcours.' :
+      ' Inscription observée après interaction dans ' + r.followed + ' parcours, sans preuve de causalité.') +
+      '</p><details><summary>Comprendre et tester une amélioration</summary><p>' + esc(r.suggestion) +
+      ' Une absence d’interaction ne signifie pas un désintérêt. Comparer les résultats sur une période similaire.</p></details>';
+  }
+
+  function featureTable(rows) {
+    function cell(r,key) {
+      if (key === 'visibility' || key === 'interaction') {
+        var rate = r[key];
+        return rate == null ? '—' : featurePercent(rate) +
+          '<progress aria-hidden="true" max="1" value="' + rate + '"></progress>';
+      }
+      if (key === 'change') {
+        if (r.change == null) return '—';
+        if (Math.abs(r.change)<0.0005) return 'Stable';
+        return (r.change > 0 ? '↑ +' : '↓ ') + featurePercent(r.change);
+      }
+      return esc(String(r[key]));
+    }
+    var order = featureSort.direction > 0 ? 'ascending' : 'descending';
+    return '<div class="ft-sort"><label>Trier par <select>' + featureColumns.map(function (c) {
+      return '<option value="' + c[0] + '"' + (featureSort.key===c[0]?' selected':'') + '>' + c[1] + '</option>';
+    }).join('') + '</select></label><button type="button" data-sort="' + featureSort.key + '">' +
+      (featureSort.direction > 0 ? '↑ Croissant' : '↓ Décroissant') + '</button></div>' +
+      '<table class="ft-grid" aria-label="Résultats par fonctionnalité"><thead><tr>' + featureColumns.map(function (c) {
+        var active = featureSort.key === c[0];
+        return '<th scope="col"' + (active ? ' aria-sort="' + order + '"' : '') +
+          '><button type="button" data-sort="' + c[0] + '">' + c[1] +
+          '<span aria-hidden="true">' + (active ? featureSort.direction > 0 ? ' ↑' : ' ↓' : ' ↕') + '</span></button></th>';
+      }).join('') + '<th scope="col">Détails</th></tr></thead><tbody>' +
+      sortedFeatures(rows).map(function (r) {
+        var id = 'ft-' + r.key;
+        return '<tr class="ft-row"><th scope="row">' + esc(r.label) + '</th>' +
+          featureColumns.slice(1).map(function (c) {
+            return '<td class="ft-' + c[0] + '"><span aria-hidden="true">' + c[1] + '</span>' + cell(r,c[0]) + '</td>';
+          }).join('') + '<td class="ft-toggle"><button type="button" aria-controls="' + id +
+          '" aria-expanded="false" aria-label="Détails pour ' + esc(r.label) + '">⌄</button></td></tr>' +
+          '<tr id="' + id + '" class="ft-detail" hidden><td colspan="9">' + featureDetail(r) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
   function renderFeatures(summary) {
     var panel = _$('act-analytics-panel');
     if (!panel) return;
-    panel.innerHTML = summary.cards + '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' + coverageHtml() +
-      '<p class="act-observation-note">Disponible = bloc présent et affichable sur la page, même hors écran. Visible = au moins la moitié du bloc (ou de l’écran pour un grand bloc), pendant une seconde, onglet actif. Les chiffres comptent des parcours, une seule fois par fonctionnalité. Un clic seul ne confirme pas une opération réussie.</p>' +
-      '<p class="act-observation-note"><strong>Nouveaux suivis :</strong> accès au Sprint du Goëlo et départs de course, accès au Café, au profil, à Mes sorties, à la création et aux onglets du Café. Les mesures commencent à leur mise en ligne ; aucun contenu des messages ni des formulaires n’est collecté par ce suivi.</p>' +
-      '<div class="act-feature-list">' + summary.features.map(function (row) {
-        return '<article class="act-feature-card"><h4>' + esc(row.label) + '</h4>' +
-          (!row.eligible ? '<p>Aucune disponibilité mesurée sur cette période.</p>' :
-            '<dl><div><dt>Disponible sur la page</dt><dd>' + row.eligible + '</dd></div><div><dt>Visible</dt><dd>' + row.seen + '</dd></div><div><dt>Interaction</dt><dd>' + row.used + '</dd></div><div><dt>Sans visibilité mesurée</dt><dd>' + row.unseen + '</dd></div></dl>' +
-            '<p>' + row.after_seen + ' parcours avec interaction après visibilité. ' + row.without_use + ' parcours : bloc visible, sans interaction enregistrée. ' + (row.eligible < 5 ? 'Échantillon encore très faible. ' : '') + (row.errors ? row.errors + ' avec une erreur observée. ' : '') + '</p>' +
-            '<details><summary>Comprendre et tester une amélioration</summary><p>' + esc(row.suggestion) + ' Comparer ensuite les observations sur une période similaire. Une absence d’interaction ne signifie pas un désintérêt ; le contenu a pu suffire ou être consulté autrement.</p><p>' + row.followed + ' parcours avec une interaction puis une inscription observée plus tard dans la même visite' + '. Cette succession ne prouve pas que la fonctionnalité a provoqué l’inscription.</p></details>') + '</article>';
-      }).join('') + '</div>';
+    var rows = featureMetrics(summary.data,summary.features);
+    var measured = rows.filter(function (r) { return r.eligible; });
+    var missing = rows.filter(function (r) { return !r.eligible; });
+    panel.innerHTML = summary.cards + '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' +
+      '<p class="act-observation-note">Évolution du taux d’interaction par rapport à la période précédente. Un tiret indique une mesure indisponible.</p>' +
+      coverageHtml() + '<details class="ft-help"><summary>Comprendre les calculs</summary>' +
+      '<p>Disponible signifie présent sur la page. Visible signifie au moins la moitié du bloc ou de l’écran pendant une seconde, onglet actif. ' +
+      'Chaque colonne compte des parcours distincts. Visibilité = visibles / disponibles. Interactions inclut tous les usages. ' +
+      'Le taux d’interaction compte uniquement les usages après visibilité, divisés par les parcours visibles. ' +
+      'L’évolution relative exige 30 parcours visibles par période, une base positive et des mesures chaque jour.</p></details>' +
+      '<div class="ft-wrap">' + (measured.length ? featureTable(measured) : '') + '</div>' +
+      (missing.length ? '<details class="ft-help"><summary>Aucune disponibilité mesurée (' + missing.length + ')</summary><ul>' +
+        missing.map(function (r) { return '<li>' + esc(r.label) + '</li>'; }).join('') + '</ul></details>' : '');
+    var wrap = panel.querySelector('.ft-wrap');
+    if (!wrap || !measured.length) return;
+    function sort(key,focus) {
+      featureSort.direction = featureSort.key === key ? -featureSort.direction :
+        (key === 'label' || key === 'status' ? 1 : -1);
+      featureSort.key = key;
+      wrap.innerHTML = featureTable(measured);
+      wrap.querySelector(focus).focus({preventScroll:true});
+    }
+    wrap.addEventListener('change',function (event) {
+      if (event.target.value !== featureSort.key) sort(event.target.value,'select');
+    });
+    wrap.addEventListener('click',function (event) {
+      var button = event.target.closest('button');
+      if (!button) return;
+      var key = button.dataset.sort;
+      if (key) return sort(key,button.closest('thead') ? 'thead [data-sort="' + key + '"]' : '.ft-sort button');
+      var detail = _$(button.getAttribute('aria-controls'));
+      detail.hidden = !detail.hidden;
+      button.setAttribute('aria-expanded',String(!detail.hidden));
+      button.closest('tr').classList.toggle('ft-open',!detail.hidden);
+    });
   }
 
   function registrationOverviewHtml(sessions) {
