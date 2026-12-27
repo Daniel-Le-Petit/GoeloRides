@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const source = fs.readFileSync(path.resolve(__dirname,'../../../js/goelo-pseudo-participation.js'),'utf8');
 function app(options={}) {
-  class Element { constructor() { this.handlers={}; this.hidden=false; this.value=''; } addEventListener(name,fn) { this.handlers[name]=fn; } setAttribute(name,value) { (this.attributes ||= {})[name]=value; } focus() { this.focused=true; } }
+  class Element { constructor() { this.handlers={}; this.hidden=false; this.value=''; } addEventListener(name,fn) { this.handlers[name]=fn; } setAttribute(name,value) { (this.attributes ||= {})[name]=value; } hasAttribute(name) { return Object.hasOwn(this.attributes || {},name); } focus() { this.focused=true; } }
   const fields={};const field=selector=>fields[selector]||(fields[selector]=new Element());
   const dialog=new Element();dialog.querySelector=field;dialog.querySelectorAll=()=>['[data-pseudo-submit]','[data-pseudo-cancel]','[data-pseudo-close]'].map(field);dialog.showModal=()=>dialog.open=true;dialog.close=()=>{dialog.open=false;dialog.handlers.close?.()};field('form').reset=()=>field('input').value='';field('form').reportValidity=()=>field('input').value.trim().length>=2;
   const store=new Map(),calls=[],events=[],tracking=[];let active=false,fail=options.fail;
