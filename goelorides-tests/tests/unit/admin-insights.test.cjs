@@ -19,7 +19,16 @@ test('synthèse par défaut, masquage du parcours admin entier et des robots ; p
 });
 test('historique limité explicitement annoncé et détail des fonctionnalités disponible sans mesure inventée',async()=>{
  const a=setup([event('real','Camille'),event('real','Camille',{analytics_action:'available',feature:'polls'})],{denied:true});await a.c.GoeloAdminActivity.refresh();assert.match(a.el('act-analytics-panel').innerHTML,/200 événements au maximum/);
- a.c.GoeloAdminActivity.tab('features');const html=a.el('act-analytics-panel').innerHTML;assert.match(html,/Ce qui est vu et utilisé/);assert.match(html,/Pas encore de mesures/);assert.match(html,/Une absence d’interaction ne signifie pas un désintérêt/);
+ const calls=[];
+ a.c.goeloGetSb=()=>({rpc:async(name,args)=>{
+   calls.push([name,args.p_days,args.p_hide_own,args.p_hide_bots]);
+   const row={feature:'polls',eligible:301,seen:100,used:40,after_seen:30,unseen:201,without_use:60,errors:0,followed:0};
+   return {data:{start:'2026-04-01',end:'2026-04-30',first:'2026-04-02',last:'2026-04-03',days:2,visits:602,browsers:500,daily:[row,row]}};
+ }});
+ a.c.GoeloAdminActivity.tab('features');
+ await new Promise(setImmediate);
+ assert.deepEqual(calls,[['admin_feature_daily',30,true,true]]);
+ const html=a.el('act-analytics-panel').innerHTML;assert.match(html,/Ce qui est vu et utilisé/);assert.match(html,/Aucune disponibilité mesurée/);assert.match(html,/602<\/dd>/);assert.match(html,/60 parcours avec interaction après visibilité/);assert.match(html,/Une absence d’interaction ne signifie pas un désintérêt/);
 });
 test('les libellés de parcours échappent les données utilisateur et les filtres membres restent disponibles',async()=>{
  const row=event('real','<img src=x onerror=alert(1)>');const a=setup([row]);await a.c.GoeloAdminActivity.refresh();
@@ -85,4 +94,17 @@ test('exemple album fictif : vrais libellés, statistiques intactes, persistance
 test('le bouton de démonstration exige une session admin',()=>{
  const a=setup([]);a.c.GOELO_ROLE='user';a.c.GoeloAdminActivity.bind();a.el('act-demo-album').handlers.click();
  assert.equal(a.el('act-session-detail').innerHTML,'');assert.equal(a.el('act-analytics-panel').innerHTML,'');
+});
+
+test('fonctionnalités : aucune substitution par le journal, même après une réponse tardive',async()=>{
+ const a=setup([]);
+ let finish;
+ a.c.goeloGetSb=()=>({rpc:()=>new Promise(resolve=>{finish=resolve})});
+ a.c.GoeloAdminActivity.tab('features');
+ a.c.goeloGetSb=()=>({rpc:async()=>({error:{message:'unavailable'}})});
+ await a.c.GoeloAdminActivity.refresh();
+ finish({data:{daily:[],days:0,start:'2026-03-01',end:'2026-03-31'}});
+ await new Promise(setImmediate);
+ assert.match(a.el('act-analytics-panel').textContent,/Statistiques indisponibles/);
+ assert.doesNotMatch(a.el('act-analytics-panel').innerHTML,/Ce qui est vu/);
 });

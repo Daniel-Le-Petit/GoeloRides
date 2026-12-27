@@ -118,7 +118,7 @@
 
   function coverageHtml() {
     return '<p class="act-observation-note">' + esc(_coverage) + '</p>' +
-      '<p class="act-observation-note">Filtres : ' + _days + ' jours · ' + (_hideOwn ? 'mes activités masquées' : 'mes activités incluses') + ' · ' + (_hideBots ? 'robots et tests identifiables masqués' : 'robots et tests inclus') + '. Un parcours est séparé après 30 minutes d’inactivité ; ce n’est pas une personne unique. Un nettoyage peut réduire l’historique disponible.</p>';
+      '<p class="act-observation-note">Filtres : ' + (_days === 365 ? '12 mois' : _days + ' j') + ' · ' + (_hideOwn ? 'mes activités masquées' : 'mes activités incluses') + ' · ' + (_hideBots ? 'robots et tests identifiables masqués' : 'robots et tests inclus') + '. Un parcours est séparé après 30 minutes d’inactivité ; ce n’est pas une personne unique. Un nettoyage peut réduire l’historique disponible.</p>';
   }
 
   function renderOverview() {
@@ -176,17 +176,60 @@
     }catch(_){_networkCoverage='Mesure réseau indisponible : la collecte serveur n’est pas encore accessible. Les autres analyses restent disponibles.';}
   }
 
-  function renderFeatures() {
-    var panel = _$('act-analytics-panel'), summary = observationSummary();
+  var featureRequest = 0;
+  async function loadFeatures(sb) {
+    var request = ++featureRequest;
+    var panel = _$('act-analytics-panel'), count = _$('act-visible-count');
+    setLoading(true);
+    if (count) count.textContent = '';
+    try {
+      var result = await sb.rpc('admin_feature_daily', {
+        p_days: _days, p_hide_own: _hideOwn, p_hide_bots: _hideBots
+      });
+      if (request !== featureRequest || !canExportActivity()) return;
+      var data = result.data;
+      if (result.error || !data || !Array.isArray(data.daily)) throw new Error();
+      var rows = window.GoeloJourneyInsights.features.map(function (feature) {
+        return Object.assign({}, feature, { eligible:0, seen:0, used:0, unseen:0,
+          without_use:0, after_seen:0, errors:0, followed:0 });
+      });
+      var byKey = new Map(rows.map(function (row) { return [row.key,row]; }));
+      data.daily.forEach(function (day) {
+        var row = byKey.get(day.feature);
+        if (!row) return;
+        ['eligible','seen','used','unseen','without_use','after_seen','errors','followed'].forEach(function (key) {
+          row[key] += day[key];
+        });
+      });
+      function date(value, time) {
+        return new Date(value).toLocaleString('fr-FR', {
+          timeZone:'Europe/Paris', dateStyle:'short', timeStyle:time ? 'short' : undefined
+        });
+      }
+      _coverage = 'Période demandée du ' + date(data.start) + ' au ' + date(data.end) + ' (heure de Paris). ' +
+        (data.days ? 'Mesures après filtrage du ' + date(data.first,true) + ' au ' + date(data.last,true) +
+          ' sur ' + data.days + ' jour(s). Les jours sans trace restent inconnus.' :
+          'Aucune mesure exploitable après filtrage. La fréquentation est inconnue.');
+      if (count && data.days) count.textContent = data.visits + ' parcours suivis · ' +
+        data.browsers + ' identifiants de navigateur distincts (plusieurs possibles par personne)';
+      renderFeatures({features:rows});
+    } catch (error) {
+      if (request === featureRequest && canExportActivity() && panel)
+        panel.textContent = 'Statistiques indisponibles. Vérifiez la migration admin_feature_daily ou réessayez sur une période plus courte.';
+    }
+  }
+
+  function renderFeatures(summary) {
+    var panel = _$('act-analytics-panel');
     if (!panel) return;
     panel.innerHTML = '<h3 class="act-registration-title">Ce qui est vu et utilisé</h3>' + coverageHtml() +
       '<p class="act-observation-note">Disponible = bloc présent et affichable sur la page, même hors écran. Visible = au moins la moitié du bloc (ou de l’écran pour un grand bloc), pendant une seconde, onglet actif. Les chiffres comptent des parcours, une seule fois par fonctionnalité. Un clic seul ne confirme pas une opération réussie.</p>' +
       '<p class="act-observation-note"><strong>Nouveaux suivis :</strong> accès au Sprint du Goëlo et départs de course, accès au Café, au profil, à Mes sorties, à la création et aux onglets du Café. Les mesures commencent à leur mise en ligne ; aucun contenu des messages ni des formulaires n’est collecté par ce suivi.</p>' +
       '<div class="act-feature-list">' + summary.features.map(function (row) {
         return '<article class="act-feature-card"><h4>' + esc(row.label) + '</h4>' +
-          (!row.eligible ? '<p>Pas encore de mesures sur les pages concernées.</p>' :
-            '<dl><div><dt>Disponible sur la page</dt><dd>' + row.eligible + '</dd></div><div><dt>Visible</dt><dd>' + row.seen + '</dd></div><div><dt>Interaction</dt><dd>' + row.used + '</dd></div><div><dt>Non observé à l’écran</dt><dd>' + row.unseen + '</dd></div></dl>' +
-            '<p>' + row.seenWithoutUse + ' parcours : bloc visible, sans interaction enregistrée. ' + (row.eligible < 5 ? 'Échantillon encore très faible. ' : '') + (row.errors ? row.errors + ' avec une erreur observée. ' : '') + '</p>' +
+          (!row.eligible ? '<p>Aucune disponibilité mesurée sur cette période.</p>' :
+            '<dl><div><dt>Disponible sur la page</dt><dd>' + row.eligible + '</dd></div><div><dt>Visible</dt><dd>' + row.seen + '</dd></div><div><dt>Interaction</dt><dd>' + row.used + '</dd></div><div><dt>Sans visibilité mesurée</dt><dd>' + row.unseen + '</dd></div></dl>' +
+            '<p>' + row.after_seen + ' parcours avec interaction après visibilité. ' + row.without_use + ' parcours : bloc visible, sans interaction enregistrée. ' + (row.eligible < 5 ? 'Échantillon encore très faible. ' : '') + (row.errors ? row.errors + ' avec une erreur observée. ' : '') + '</p>' +
             '<details><summary>Comprendre et tester une amélioration</summary><p>' + esc(row.suggestion) + ' Comparer ensuite les observations sur une période similaire. Une absence d’interaction ne signifie pas un désintérêt ; le contenu a pu suffire ou être consulté autrement.</p><p>' + row.followed + ' parcours avec une interaction puis une inscription observée plus tard dans la même visite' + '. Cette succession ne prouve pas que la fonctionnalité a provoqué l’inscription.</p></details>') + '</article>';
       }).join('') + '</div>';
   }
@@ -398,7 +441,7 @@
     if (_dedicatedView === "tools") return;
     if (_activeTab === "overview") renderOverview();
     else if (_activeTab === "networks") renderNetworks();
-    else if (_activeTab === "features") renderFeatures();
+    else if (_activeTab === "features") loadActivity();
     else if (_activeTab === "members") renderMembers();
     else if (_activeTab === "scenarios") renderScenarios();
     else if (_activeTab === "funnel") renderFunnel();
@@ -406,6 +449,7 @@
   }
 
   function renderFilteredActivity() {
+    if (_dedicatedView === "features") return loadActivity();
     var user = window.GOELO_USER;
     var ownId = user && user.id;
     var ownName = String(window.GOELO_DISPLAY_NAME || '').trim().toLowerCase();
@@ -470,6 +514,7 @@
     if (_loadPromise) return _loadPromise;
     var sb = window.goeloGetSb ? window.goeloGetSb() : null;
     if (!sb || !window.GoeloActivity || !canExportActivity()) return;
+    if (_dedicatedView === "features" || _activeTab === "features") return loadFeatures(sb);
     _loadPromise = (async function () {
       setLoading(true);
       var GA = window.GoeloActivity;
@@ -574,7 +619,7 @@
       if (!canExportActivity()) { event.preventDefault(); exportLink.hidden = true; }
     });
     var days = _$('act-period');
-    if (days) days.addEventListener('change', function () { _days = Number(days.value) === 7 ? 7 : 30; _journeyPage = 0; _memberPage = 0; renderFilteredActivity(); });
+    if (days) days.addEventListener('change', function () { _days = Number(days.value); _journeyPage = 0; _memberPage = 0; renderFilteredActivity(); });
     var hideBots = _$('act-hide-bots');
     if (hideBots) hideBots.addEventListener('change', function () { _hideBots = hideBots.checked; renderFilteredActivity(); });
     var hideOwn = _$('act-hide-own');
@@ -787,7 +832,8 @@
     if(view && ACTIVITY_PAGES[view]){
       _dedicatedView=view;_activeTab=view;
       var query=new URLSearchParams(window.location.search);
-      _days=query.get('days')==='7'?7:30;
+      var requestedDays = Number(query.get('days'));
+      _days = (view === 'features' ? [1,7,30,90,365] : [7,30]).includes(requestedDays) ? requestedDays : 30;
       _hideOwn=query.get('own')!=='0';_hideBots=query.get('bots')!=='0';
       var requestedFilter=query.get('filter')||'all';
       if(['all','confirmed','clicked','viewed','error','auth'].indexOf(requestedFilter)!==-1)_journeyFilter=requestedFilter;
@@ -801,11 +847,14 @@
     bindControls();
     window.addEventListener('goelo:role-ready', function () {
       if (canExportActivity()) { loadActivity(); return; }
+      featureRequest++;
+      var count = _$('act-visible-count');
+      if (count) count.textContent = '';
       _allEvents = []; _visibleEvents = []; _sessions = []; _albumDemoOpen = false;
       var panel = _$('act-analytics-panel'); if (panel) panel.textContent = 'Accès administrateur requis.';
       var detail = _$('act-session-detail'); if (detail) { detail.hidden = true; detail.innerHTML = ''; }
     });
-    if (_dedicatedView !== "tools") { loadActivity(); startTicker(); }
+    if (_dedicatedView !== "tools") { loadActivity(); if (_dedicatedView !== "features") startTicker(); }
   }
 
   window.GoeloAdminActivity = { init: init, refresh: loadActivity };
