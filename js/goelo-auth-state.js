@@ -14,22 +14,10 @@
 
   var listeners = [];
 
-  function isTruthyMetaFlag(value) {
-    return value === true || value === "true" || value === "t" || value === "1" || value === 1;
-  }
-
-  /**
-   * Résolution canonique : profiles.role prime sur les flags JWT legacy.
-   * goelo_admin = droit Team Rider (créer sortie), pas Admin.
-   * goelo_super_admin = Admin legacy (sans profil).
-   */
   function resolveRoleFromUserAndProfile(user, profile) {
     if (!user) return "visitor";
     var pr = profile && profile.role ? String(profile.role).trim() : "";
     if (pr === "admin" || pr === "team_rider" || pr === "user") return pr;
-    var meta = user.app_metadata || {};
-    if (isTruthyMetaFlag(meta.goelo_super_admin)) return "admin";
-    if (isTruthyMetaFlag(meta.goelo_admin)) return "team_rider";
     return "user";
   }
 
