@@ -26,9 +26,27 @@ create table profiles(id uuid primary key, role text not null default 'user',
 alter table profiles enable row level security;
 create policy own on profiles to authenticated using (id=auth.uid()) with check(id=auth.uid());
 grant select,insert,update on profiles to authenticated;
-grant update(role) on profiles to authenticated;
+grant insert,update on profiles to anon;
 `)
+// Optional private export of the seven baseline functions (JWT helper first).
+// Only run reviewed SQL. This database is in memory.
+const capture = async () => (await db.query(
+  readFileSync('supabase/proposals/roles-preflight.sql','utf8')
+)).rows[0].rollback_sql
+const check = async () => (await db.query(
+  readFileSync('supabase/proposals/roles-check.sql','utf8')
+)).rows[0]
+let rollback
+if (process.argv[2]) {
+  await db.exec(readFileSync(process.argv[2],'utf8'))
+  rollback = await capture()
+  assert.ok(rollback, 'Unexpected baseline')
+}
 await db.exec(readFileSync('supabase/proposals/roles.sql','utf8'))
+assert.equal(await capture(), null)
+assert.deepEqual(await check(), {
+  rls_enabled:true,role_protected:true,profile_editable:true,admin_guards_present:true
+})
 const row = async sql => (await db.query(sql)).rows[0]
 const denied = sql => assert.rejects(db.query(sql),{code:'42501'})
 await db.exec('set role anon')
@@ -57,5 +75,12 @@ for(const [i,[role,flag]] of [['admin',false],['team_rider',true],['user',true],
   await db.exec("insert into profiles(id,pseudo) values(auth.uid(),'Test') on conflict(id) do update set id=excluded.id,pseudo=excluded.pseudo")
   assert.deepEqual(await row('select role,pseudo from profiles'),{role:role||'user',pseudo:'Test'})
   console.log(role,flag,'OK')
+}
+if (rollback) {
+  await db.exec('reset role')
+  await db.exec(rollback)
+  assert.equal(await capture(), rollback)
+  assert.equal((await check()).role_protected,false)
+  console.log('Baseline functions and permissions restored')
 }
 await db.close()
