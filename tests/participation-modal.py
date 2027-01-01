@@ -144,13 +144,26 @@ with sync_playwright() as pw:
       _goeloSbClient.auth.getUser=async()=>({data:{user:null}})
       profile.single=()=>({data:{id:'c_7b004427302342b4',is_active:true,
         track_name:'GoëloRides #17 - Avril 2027 - Le retour',
-        front_config:{file:'GoeloRides#13-20KM.gpx',rideDateIso:'2027-04-20',
+        group_label:'Groupe Blanc',pace_label:'18–22 km/h',
+        front_config:{niveau:'',levelClass:'level-blanc',stats:{totalKm:16.8,elevGainM:200},
+          file:'GoeloRides#13-20KM.gpx',rideDateIso:'2027-04-20',
           meetTime:'09:00',rideTime:'09:00',visibility:'public',sortieStatus:'publiee'}}})
     """)
-    for script in ['auth','goelo-pseudo-participation','goelo-gpx','parcours']:
+    for script in ['auth','goelo-pseudo-participation','goelo-gpx','goelo-ride-level','parcours']:
         p.add_script_tag(path='js/'+script+'.js')
     p.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
     expect(p.locator('#pd-title')).to_contain_text('#17')
+    expect(p.locator('#pd-metric-group')).to_have_text('Groupe Blanc')
+    press('#pd-level-shortcut')
+    expect(p.locator('#pd-level-shortcut')).to_have_attribute('aria-expanded','true')
+    group=p.locator('[data-level-group]')
+    expect(group).to_be_visible()
+    expect(group).to_contain_text('Découverte')
+    summary=p.locator('[data-level-summary]')
+    for metric in ['16,8 km','200 m D+','18–22 km/h']:
+        expect(summary).to_contain_text(metric)
+    expect(summary).not_to_contain_text('niveau requis')
+    press('[aria-controls="pd-level-panel"].pd-acc__head')
     with p.expect_download(timeout=5000) as download:
         press('#pd-gpx-btn')
     assert download.value.suggested_filename.lower().endswith('.gpx')
