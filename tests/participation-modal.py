@@ -1,13 +1,13 @@
 """Run from repository root with Python Playwright and Chromium. No network or real users."""
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 import re
 import shutil
 from playwright.sync_api import sync_playwright, expect
 
 def intercept(route):
     url = urlparse(route.request.url)
-    path = Path(url.path.lstrip('/'))
+    path = Path(unquote(url.path.lstrip('/')))
     if url.hostname != 'test.invalid' or not path.is_file():
         return route.abort()
     if path.suffix == '.html':
@@ -128,5 +128,36 @@ with sync_playwright() as pw:
             if action=='signup':
                 assert p.evaluate("sessionStorage.getItem('redirect')")==target
             print(mode,w)
+    # Actual detail controller with a simulated public route and guest RPC.
+    from hashlib import sha256
+    import xml.etree.ElementTree as ET
+    p.set_viewport_size(dict(width=390,height=844))
+    p.goto('https://test.invalid/parcours.html?id=c_7b004427302342b4')
+    p.add_script_tag(content=stub+"""
+      _goeloSbClient.auth.getUser=async()=>({data:{user:null}})
+      profile.single=()=>({data:{id:'c_7b004427302342b4',is_active:true,
+        track_name:'GoëloRides #17 - Avril 2027 - Le retour',
+        front_config:{file:'GoeloRides#13-20KM.gpx',rideDateIso:'2027-04-20',
+          meetTime:'09:00',rideTime:'09:00',visibility:'public',sortieStatus:'publiee'}}})
+    """)
+    for script in ['auth','goelo-pseudo-participation','goelo-gpx','parcours']:
+        p.add_script_tag(path='js/'+script+'.js')
+    p.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
+    expect(p.locator('#pd-title')).to_contain_text('#17')
+    with p.expect_download(timeout=5000) as download:
+        p.click('#pd-gpx-btn')
+    path=download.value.path()
+    assert sha256(path.read_bytes()).hexdigest()=='94418aeea60479552c025532ef25cecc870ba0ec3af963e81bfbc7cac1904056'
+    assert len(ET.parse(path).findall('.//{*}trkpt'))==419
+    p.click('#pd-join-btn')
+    p.fill('#go-pseudo-input','Camille')
+    p.click('[data-pseudo-submit]')
+    expect(p.locator('[data-pseudo-title]')).to_have_text('Participation confirmée')
+    p.click('[data-pseudo-close]')
+    p.click('#pd-join-btn')
+    p.click('[data-pseudo-cancel]')
+    expect(p.locator('#go-pseudo-input')).to_be_visible()
+    assert [a for a in p.evaluate('calls') if a!='status']==['join','cancel']
+    print('detail #17, GPX, guest 390')
     assert not errors,errors
     browser.close()
