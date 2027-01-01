@@ -62,10 +62,6 @@ window.goeloGetSb = function () {
      ════════════════════════════════════════════════════════════ */
   var _resolveRolePromise = null;
 
-  function _isTruthyMetaFlag(value) {
-    return value === true || value === "true" || value === "t" || value === "1" || value === 1;
-  }
-
   function _roleFromUserAndProfile(user, profile) {
     if (window.GoeloAuthState && window.GoeloAuthState.resolveRoleFromUserAndProfile) {
       return window.GoeloAuthState.resolveRoleFromUserAndProfile(user, profile);
@@ -73,9 +69,6 @@ window.goeloGetSb = function () {
     if (!user) return "visitor";
     var pr = profile && profile.role ? String(profile.role).trim() : "";
     if (pr === "admin" || pr === "team_rider" || pr === "user") return pr;
-    var meta = user.app_metadata || {};
-    if (_isTruthyMetaFlag(meta.goelo_super_admin)) return "admin";
-    if (_isTruthyMetaFlag(meta.goelo_admin)) return "team_rider";
     return "user";
   }
 
