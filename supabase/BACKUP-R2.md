@@ -97,7 +97,9 @@ cp scripts/env.backup.example .env.backup
 bash scripts/restore-supabase-from-r2.sh 2026-06-15
 ```
 
-Confirmer en tapant **`OUI`** quand le script le demande. `pg_restore` utilise `--clean` : **destructif** sur la base cible.
+Utiliser PostgreSQL 17 et une cible vide isolée, sans accès sortant, avec les rôles et extensions nécessaires. Vérifier manuellement la destination, y compris les alias. Le script bloque l’URL source connue et la référence du projet de production. Il lit l’archive avant confirmation par `OUI`, puis restaure en une transaction sans supprimer les objets existants. Un conflit annule la transaction.
+
+Les nouveaux exports conservent les ACL. Les anciens exports faits avec `--no-acl` ne contiennent pas les autorisations. Les rôles globaux et fichiers Storage sont à sauvegarder séparément. La restauration avec `--no-owner` exige une revue des propriétaires, en particulier pour les fonctions SECURITY DEFINER. Vérifier les effectifs, le rapport à 12 mois, les politiques RLS et les quatre résultats de `supabase/proposals/roles-check.sql` avant tout usage. Une archive lisible ne suffit pas à prouver la restauration.
 
 ### Dépannage
 

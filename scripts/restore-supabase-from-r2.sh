@@ -4,7 +4,7 @@
 #   bash scripts/restore-supabase-from-r2.sh 2026-06-04
 #   bash scripts/restore-supabase-from-r2.sh backups/goelorides-2026-06-04.dump
 #
-# ⚠️  Restaurer sur la PROD peut écraser des données. Utilise une base de staging / projet Supabase de test.
+# Cible réservée aux tests, vide et isolée, avec les rôles requis.
 # Prérequis : aws-cli v2, postgresql-client (pg_restore).
 set -euo pipefail
 
@@ -22,6 +22,11 @@ fi
 : "${R2_SECRET_ACCESS_KEY:?Définir R2_SECRET_ACCESS_KEY}"
 : "${R2_BUCKET_NAME:?Définir R2_BUCKET_NAME}"
 : "${TARGET_DATABASE_URL:?Définir TARGET_DATABASE_URL (base où restaurer — pas la prod sans réflexion)}"
+
+if [[ "$TARGET_DATABASE_URL" == "${SUPABASE_DATABASE_URL:-}" || "$TARGET_DATABASE_URL" == *iqxyiwnjwcepfgngkzsm* ]]; then
+  echo "Restauration refusée sur la source de production." >&2
+  exit 1
+fi
 
 R2_PREFIX="${R2_PREFIX:-backups/goelorides-}"
 ARG="${1:?Usage : $0 YYYY-MM-DD   ou   $0 clé/suffixe complète (ex. backups/goelorides-2026-06-04.dump)}"
@@ -46,7 +51,8 @@ aws s3 cp "s3://${R2_BUCKET_NAME}/${KEY}" "$TMP" \
   --endpoint-url "$ENDPOINT" \
   --no-progress
 
-echo "→ pg_restore (sans owner ; --clean supprime objets existants avant recréation — DANGEREUX)"
+pg_restore --file=/dev/null "$TMP"
+echo "Archive lisible. Vérifier la cible isolée et les rôles avant de continuer."
 read -r -p "Taper OUI pour lancer pg_restore sur la cible : " confirm
 if [[ "$confirm" != "OUI" ]]; then
   echo "Annulé."
@@ -56,9 +62,8 @@ fi
 pg_restore \
   --dbname="$TARGET_DATABASE_URL" \
   --no-owner \
-  --clean \
-  --if-exists \
-  --verbose \
+  --single-transaction \
+  --exit-on-error \
   "$TMP"
 
 echo "OK — restore terminé."

@@ -29,7 +29,6 @@ TMP="$(mktemp -t goelorides-pgdump.XXXXXX.dump)"
 cleanup() { rm -f "$TMP"; }
 trap cleanup EXIT
 
-echo "→ pg_dump (format custom, sans owner/acl)…"
 PG_DUMP_BIN="/usr/lib/postgresql/17/bin/pg_dump"
 
 if [[ ! -x "$PG_DUMP_BIN" ]]; then
@@ -40,13 +39,14 @@ fi
 echo "→ pg_dump version:"
 "$PG_DUMP_BIN" --version
 
-echo "→ pg_dump (format custom, sans owner/acl)…"
 "$PG_DUMP_BIN" "$SUPABASE_DATABASE_URL" \
   -Fc \
   --no-owner \
-  --no-acl \
   -f "$TMP"
 
+
+# Read all archive blocks before uploading, without executing the SQL.
+"${PG_DUMP_BIN%/*}/pg_restore" --file=/dev/null "$TMP"
 
 echo "→ Upload s3://${R2_BUCKET_NAME}/${KEY}"
 export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
