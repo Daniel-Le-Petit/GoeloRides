@@ -1,8 +1,10 @@
-"""Run from repository root with Python Playwright and Chromium. No network or real users."""
+"""Run from repository root with Python Playwright and Chromium. Add --webkit for mobile WebKit. No network or real users."""
 from pathlib import Path
 from urllib.parse import urlparse, unquote
 import re
 import shutil
+import sys
+import os
 from playwright.sync_api import sync_playwright, expect
 
 def intercept(route):
@@ -44,8 +46,11 @@ window._goeloSbClient={
 }
 """
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-    p = browser.new_page(reduced_motion='reduce')
+    mobile = '--webkit' in sys.argv
+    browser = pw.webkit.launch(executable_path=os.getenv("WEBKIT_EXECUTABLE")) if mobile else pw.chromium.launch(executable_path=shutil.which('chromium'))
+    options = dict(pw.devices['iPhone 13']) if mobile else {}
+    options.pop('default_browser_type', None)
+    p = browser.new_page(reduced_motion='reduce', **options)
     p.set_default_timeout(3500)
     p.route('**/*',intercept)
     p.on('dialog',lambda d:d.accept())
@@ -70,7 +75,7 @@ with sync_playwright() as pw:
         expect(p.locator('[data-pseudo-time]')).to_contain_text('13 avril 2099 · 08h30')
         assert not p.locator('#go-pseudo-input').evaluate('e=>e===document.activeElement')
         assert p.locator('.go-pseudo-dialog').evaluate('e=>e.scrollWidth<=e.clientWidth')
-    for w,h,source in [(320,568,'index'),(390,844,'parcours'),(768,1024,'sorties'),(1440,900,'index')]:
+    for w,h,source in [] if mobile else [(320,568,'index'),(390,844,'parcours'),(768,1024,'sorties'),(1440,900,'index')]:
         start(w,h,source)
         open_modal()
         p.locator('[data-pseudo-close]').click()
@@ -99,7 +104,7 @@ with sync_playwright() as pw:
         p.locator('[data-pseudo-cancel]').click()
         expect(nick).to_be_visible()
         print('guest',w)
-    for w in [390,1440]:
+    for w in [] if mobile else [390,1440]:
         start(w,844,'parcours')
         p.evaluate("GoeloPseudoParticipation.open({id:'ride&17',date:'2099-04-13',title:'Le retour',startTime:'08:30',meetTime:'08:15'})")
         expect(p.locator('[data-pseudo-time]')).to_contain_text('13 avril 2099 · 08h30')
@@ -131,7 +136,9 @@ with sync_playwright() as pw:
     # Actual detail controller with a simulated public route and guest RPC.
     from hashlib import sha256
     import xml.etree.ElementTree as ET
-    p.set_viewport_size(dict(width=390,height=844))
+    if not mobile:
+        p.set_viewport_size(dict(width=390,height=844))
+    press = p.tap if mobile else p.click
     p.goto('https://test.invalid/parcours.html?id=c_7b004427302342b4')
     p.add_script_tag(content=stub+"""
       _goeloSbClient.auth.getUser=async()=>({data:{user:null}})
@@ -145,19 +152,21 @@ with sync_playwright() as pw:
     p.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
     expect(p.locator('#pd-title')).to_contain_text('#17')
     with p.expect_download(timeout=5000) as download:
-        p.click('#pd-gpx-btn')
+        press('#pd-gpx-btn')
+    assert download.value.suggested_filename.lower().endswith('.gpx')
     path=download.value.path()
     assert sha256(path.read_bytes()).hexdigest()=='94418aeea60479552c025532ef25cecc870ba0ec3af963e81bfbc7cac1904056'
     assert len(ET.parse(path).findall('.//{*}trkpt'))==419
-    p.click('#pd-join-btn')
+    press('#pd-join-btn')
     p.fill('#go-pseudo-input','Camille')
-    p.click('[data-pseudo-submit]')
+    press('[data-pseudo-submit]')
     expect(p.locator('[data-pseudo-title]')).to_have_text('Participation confirmée')
-    p.click('[data-pseudo-close]')
-    p.click('#pd-join-btn')
-    p.click('[data-pseudo-cancel]')
+    press('[data-pseudo-close]')
+    press('#pd-join-btn')
+    press('[data-pseudo-cancel]')
     expect(p.locator('#go-pseudo-input')).to_be_visible()
     assert [a for a in p.evaluate('calls') if a!='status']==['join','cancel']
-    print('detail #17, GPX, guest 390')
+    assert not p.evaluate("GoeloPseudoParticipation.hasLocal('c_7b004427302342b4')")
+    print(browser.browser_type.name, 'detail #17, GPX, guest', p.viewport_size)
     assert not errors,errors
     browser.close()
